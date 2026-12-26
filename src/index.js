@@ -270,6 +270,13 @@ export async function handle(req, env, deps = {}) {
     return r;
   }
   if (path === '/api/v1/stars') return starsOf(env, u.searchParams.get('repo'));
+  // The same for each product (docs/adr/0004). It is long, so the text goes out as it was saved, without reading it.
+  if (path === '/api/v1/trends/products') {
+    const parts = (await env.DB.prepare('SELECT at, data FROM views WHERE name = ? ORDER BY part').bind('lines').all().catch(() => ({}))).results || [];
+    if (!parts.length || deps.now() - parts[0].at > VIEW_MAX) return open({ error: 'Not worked out yet. Try again in an hour.' }, 503);
+    const r = open({});
+    return new Response(parts.map((p) => p.data).join(''), { headers: r.headers });
+  }
   // Stars by kind and day, worked out by the hourly job (docs/adr/0002). Trends reads it a few times a day.
   if (path === '/api/v1/trends') {
     const got = await readView(env, ['trends'], deps.now());
@@ -350,7 +357,7 @@ export async function handle(req, env, deps = {}) {
     if (!key || req.headers.get('authorization') !== `Bearer ${key}`) return json({ error: 'No.' }, 401);
     if (path === '/api/view') {
       const name = u.searchParams.get('name');
-      if (req.method !== 'POST' || !['core', 'extra', 'won', 'rivals', 'trends'].includes(name)) return json({ error: 'POST with name=core, extra, won, rivals or trends.' }, 400);
+      if (req.method !== 'POST' || !['core', 'extra', 'won', 'rivals', 'trends', 'lines'].includes(name)) return json({ error: 'POST with name=core, extra, won, rivals, trends or lines.' }, 400);
       const text = await req.text(), put = env.DB.prepare('INSERT INTO views (name, part, at, data) VALUES (?,?,?,?)'), parts = [];
       for (let i = 0; i < text.length; i += PART) parts.push(put.bind(name, parts.length, deps.now(), text.slice(i, i + PART)));
       if (!parts.length) return json({ error: 'Empty.' }, 400);

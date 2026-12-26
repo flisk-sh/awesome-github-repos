@@ -8,13 +8,13 @@ export const KINDS = {
   agents: { label: 'AI agents', parts: {
     mcp: ['MCP servers', 'mcp mcp-server mcp-servers model-context-protocol'],
     memory: ['Memory for agents', 'agent-memory ai-memory long-term-memory context-engineering second-brain'],
-    coding: ['Coding agents', 'coding-agent coding-agents ai-coding claude-code codex cursor opencode copilot vibe-coding claude-code-plugin code-review'],
+    coding: ['Coding agents', 'coding-agent coding-agents ai-coding claude-code codex cursor opencode copilot vibe-coding claude-code-plugin code-review deepseek-harness dsh-plugin code-editor'],
     building: ['Tools to build agents', 'agent-framework multi-agent agentic agentic-ai agent-orchestration ai-agents ai-agent agents agent'] } },
   models: { label: 'AI models', parts: {
     running: ['Running models', 'llm-inference inference llama-cpp ollama vllm mlx gguf quantization local-llm'],
     speech: ['Speech and sound', 'text-to-speech tts speech-recognition speech-to-text voice asr whisper'],
-    pictures: ['Pictures and video', 'image-generation diffusion stable-diffusion video-generation computer-vision text-to-image text-to-video ocr'],
-    training: ['Training and research', 'fine-tuning reinforcement-learning machine-learning deep-learning pytorch transformers benchmark neural-network'],
+    pictures: ['Pictures and video', 'image-generation diffusion stable-diffusion video-generation computer-vision text-to-image text-to-video ocr image-forensics object-detection'],
+    training: ['Training and research', 'fine-tuning reinforcement-learning machine-learning deep-learning pytorch transformers benchmark neural-network foundation-model tensorflow'],
     search: ['Search in your own data', 'rag retrieval-augmented-generation vector-database embeddings knowledge-graph'],
     chat: ['Apps with a model inside', 'llm llms chatgpt openai gemini anthropic ai'] } },
   play: { label: 'Games and 3D', parts: {
@@ -22,16 +22,32 @@ export const KINDS = {
   security: { label: 'Security', parts: {
     testing: ['Finding holes', 'pentesting penetration-testing vulnerability vulnerabilities osint red-team bug-bounty exploit reverse-engineering'], privacy: ['Privacy and secrets', 'privacy encryption vpn password-manager secrets authentication proxy'], defence: ['Defence', 'security cybersecurity firewall malware'] } },
   code: { label: 'Tools for programmers', parts: {
-    languages: ['Languages and compilers', 'compiler programming-language interpreter parser llvm wasm webassembly runtime'], databases: ['Databases', 'database postgresql postgres sqlite sql mysql redis clickhouse'], servers: ['Servers and clouds', 'kubernetes docker devops terraform containers self-hosted homelab observability monitoring serverless aws cloud'],
-    terminal: ['In the terminal', 'cli terminal tui shell zsh command-line neovim vim'], git: ['Git and builds', 'git github github-actions ci-cd build-system monorepo'], libraries: ['Libraries', 'library framework sdk api typescript javascript rust golang python developer-tools'] } },
+    languages: ['Languages and compilers', 'compiler programming-language interpreter parser llvm wasm webassembly runtime language-server static-analysis'], databases: ['Databases', 'database postgresql postgres sqlite sql mysql redis clickhouse'], servers: ['Servers and clouds', 'kubernetes docker devops terraform containers self-hosted homelab observability monitoring serverless aws cloud peer-to-peer nixos nix'],
+    terminal: ['In the terminal', 'cli terminal tui shell zsh command-line neovim vim dotfiles nvm'], git: ['Git and builds', 'git github github-actions ci-cd build-system monorepo'], libraries: ['Libraries', 'library framework sdk api typescript javascript rust golang python developer-tools'] } },
   web: { label: 'Websites and design', parts: {
-    look: ['Design and components', 'design-system ui-components tailwindcss css icons fonts shadcn-ui figma ui animation'], sites: ['Making websites', 'website cms blog static-site-generator nextjs react vue svelte frontend web-framework landing-page'], browsers: ['Browsers and scraping', 'browser browser-extension chrome-extension browser-automation web-scraping scraper crawler playwright'] } },
+    look: ['Design and components', 'design-system ui-components tailwindcss css icons fonts shadcn-ui figma ui animation font typeface ligatures svg'], sites: ['Making websites', 'website cms blog static-site-generator nextjs react vue svelte frontend web-framework landing-page'], browsers: ['Browsers and scraping', 'browser browser-extension chrome-extension browser-automation web-scraping scraper crawler playwright'] } },
   apps: { label: 'Apps', parts: {
-    desktop: ['On your computer', 'macos windows linux desktop-app menu-bar tauri electron swiftui'], phone: ['On your phone', 'android ios flutter react-native mobile'], media: ['Music, video and pictures', 'music video audio youtube media-player podcast video-editor photo photos screen-recorder streaming'],
-    work: ['Notes and work', 'notes note-taking markdown productivity calendar email spreadsheet pdf workflow automation todo crm'], money: ['Money', 'finance trading accounting invoicing stocks bitcoin crypto cryptocurrency quant'], things: ['Homes and machines', 'home-assistant iot raspberry-pi robotics esp32 arduino drone'] } },
+    desktop: ['On your computer', 'macos windows linux desktop-app menu-bar tauri electron swiftui operating-system desktop-environment'], phone: ['On your phone', 'android ios flutter react-native mobile'], media: ['Music, video and pictures', 'music video audio youtube media-player podcast video-editor photo photos screen-recorder streaming iptv tv stremio videoeditor capcut'],
+    work: ['Notes and work', 'notes note-taking markdown productivity calendar email spreadsheet pdf workflow automation todo crm'], money: ['Money', 'finance trading accounting invoicing stocks bitcoin crypto cryptocurrency quant blockchain defi solidity web3 ethereum'], things: ['Homes and machines', 'home-assistant iot raspberry-pi robotics esp32 arduino drone robot ros ros2 autopilot fpga verilog riscv risc-v vhdl'] } },
   learning: { label: 'Learning', parts: {
-    courses: ['Courses and books', 'tutorial course book books education learning interview roadmap guide learn curriculum'], data: ['Data and maps', 'dataset data-visualization data-science geospatial maps open-data analytics'] } },
+    courses: ['Courses and books', 'tutorial course book books education learning interview roadmap guide learn curriculum leetcode algorithms textbook'], data: ['Data and maps', 'dataset data-visualization data-science geospatial maps open-data analytics'] } },
 };
+// Well-known products that say nothing clear about themselves. Only names that everybody can check.
+const KNOWN = Object.fromEntries(Object.entries({
+  'models/running': 'deepseek-ai/deepseek-v3 deepseek-ai/deepseek-r1',
+  'models/training': 'tensorflow/models google-research/harness2 twitter/the-algorithm xai-org/x-algorithm fighting41love/funnlp shiyu-coder/kronos anthropics/formal-math openai/math openai/navierstokesandeuler',
+  'models/pictures': 'xingangpan/draggan facebookresearch/detectron2 google/gnm',
+  'agents/coding': 'zed-industries/zed diggerhq/opencomputer',
+  'agents/building': 'microsoft/agensh andrewyng/openworker',
+  'security/testing': 'z4nzu/hackingtool', 'security/defence': 'fastfire/deepdarkcti',
+  'code/databases': 'elastic/elasticsearch',
+  'code/languages': 'elixir-lang/elixir erlang/otp racket/racket cisco/chezscheme elm/core purescript/spago pharo-project/pharo webassembly/component-model dhall-lang/dhall-lang',
+  'code/libraries': 'protocolbuffers/protobuf googleapis/googleapis ninenines/cowboy',
+  'code/servers': 'tailscale/tailcat louislam/uptime-kuma', 'code/terminal': 'nvm-sh/nvm',
+  'web/look': 'vega/vega-lite tonsky/firacode',
+  'apps/desktop': 'ventoy/ventoy syncthing/syncthing pop-os/cosmic-epoch ublue-os/bazzite xiaoyouchr/ghost-downloader-3', 'apps/phone': 'tiann/idroid', 'apps/media': 'opencut-app/opencut stremio/stremio-web',
+  'learning/courses': 'labuladong/fucking-algorithm mtdvio/every-programmer-should-know tapxworld/chinatextbook chrislgarry/apollo-11',
+}).flatMap(([kind, repos]) => repos.split(' ').map((repo) => [repo, kind])));
 const LISTS = 'learning/lists', SKILLS = 'agents/skills';
 
 const spaced = (s) => ` ${String(s ?? '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()} `;
@@ -43,6 +59,8 @@ const WEAK = new Set([...['agents/coding', 'agents/building', 'models/chat', 'co
 export function kindOf(p) {
   if (isAwesome(p)) return LISTS;
   if (isSkill(p)) return SKILLS;
+  const known = KNOWN[String(p.repo || '').toLowerCase()];
+  if (known) return known;
   const topics = String(p.topics || '').split(',').filter(Boolean).map(spaced);
   const name = spaced(String(p.repo || p.slug || '').split('/').pop()), line = spaced(p.tagline);
   const points = RULES.map(({ id, words }) => {

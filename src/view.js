@@ -2,7 +2,7 @@
 // parse 400 days of snapshots or rank every product (the free plan allows 10 ms of CPU a request).
 import { trending, earned, PERIODS, dayOf } from './score.js';
 import { competitors } from './rivals.js';
-import { buildTrends } from './trends.js';
+import { buildLines, buildTrends } from './trends.js';
 
 const row = (r) => [r.slug, r.stars, r.forks, r.gain, r.isNew ? 1 : 0];
 
@@ -24,7 +24,7 @@ export function buildView({ products, snaps, mentions }, today) {
     const c = of(p.slug);
     if (c.length) rivals[p.slug] = c;
   }
-  return { core: { products, ranks }, extra: { spark, mentions }, won, rivals, trends: buildTrends(products, snaps, today) };
+  return { core: { products, ranks }, extra: { spark, mentions }, won, rivals, trends: buildTrends(products, snaps, today), lines: buildLines(products, snaps, today) };
 }
 
 // The ranked rows of one period, shaped as `trending` gives them. `added` holds products listed after the view was built.

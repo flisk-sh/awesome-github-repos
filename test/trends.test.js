@@ -1,7 +1,7 @@
 // Stars by kind and day (src/trends.js, docs/adr/0002).
 import { expect, test } from 'bun:test';
 import { handle } from '../src/index.js';
-import { buildTrends, TREND_DAYS } from '../src/trends.js';
+import { buildLines, buildTrends, TREND_DAYS } from '../src/trends.js';
 import { fakeD1 } from './fake-d1.js';
 
 const TODAY = '2026-12-26';
@@ -42,4 +42,33 @@ test('GET /api/v1/trends hands out what the job saved, and says when there is no
   const res = await ask('/api/v1/trends');
   expect(res.headers.get('access-control-allow-origin')).toBe('*');
   expect(await res.json()).toEqual(made);
+});
+
+test('every product has its days and its weeks, and one that we know for a short time has short lists', () => {
+  const { day: last, products } = buildLines([mcp('a'), mcp('new'), mcp('none'), { ...mcp('awesome-list'), repo: 'o/awesome-list' }, { ...mcp('s'), repo: 'site/s' }],
+    [snap('a', 400, 1), snap('a', 40, 10), snap('a', 5, 60), snap('a', 0, 70), snap('new', 8, 5), snap('new', 7, 6), snap('new', 0, 9), snap('awesome-list', 1, 1), snap('awesome-list', 0, 4), snap('s', 0, 1)], TODAY);
+  expect(last).toBe(TODAY);
+  expect(Object.keys(products)).toEqual(['o/a', 'o/new', 'o/awesome-list']);
+  expect(products['o/a'].s).toBe(70);
+  expect(products['o/a'].d).toHaveLength(30);
+  expect(products['o/a'].d.slice(-6)).toEqual([50, 0, 0, 0, 0, 10]);
+  expect(products['o/a'].w).toHaveLength(52);
+  expect(products['o/a'].w.slice(-6)).toEqual([9, 0, 0, 0, 0, 60]);
+  expect(products['o/new']).toEqual({ s: 9, d: [1, 0, 0, 0, 0, 0, 0, 3], w: [3] });
+  expect(products['o/awesome-list']).toEqual({ s: 4, d: [3], w: [] });
+});
+
+test('GET /api/v1/trends/products hands out the saved text, also in parts, and says when it is old', async () => {
+  const env = { DB: fakeD1(), INGEST_KEY: 'k' };
+  let time = Date.parse(`${TODAY}T12:00:00Z`);
+  const ask = (path, init) => handle(new Request(`https://ranker.flisk.si${path}`, init), env, { now: () => time });
+  expect((await ask('/api/v1/trends/products')).status).toBe(503);
+  const products = Object.fromEntries(Array.from({ length: 20000 }, (_, i) => [`o/p${i}`, { s: i, d: Array(30).fill(i), w: [i] }]));
+  const saved = await ask('/api/view?name=lines', { method: 'POST', headers: { authorization: 'Bearer k' }, body: JSON.stringify({ day: TODAY, products }) });
+  expect((await saved.json()).saved).toBeGreaterThan(1);
+  const res = await ask('/api/v1/trends/products');
+  expect([res.status, res.headers.get('content-type'), res.headers.get('access-control-allow-origin')]).toEqual([200, expect.stringContaining('application/json'), '*']);
+  expect((await res.json()).products).toEqual(products);
+  time += 30 * 864e5;
+  expect((await ask('/api/v1/trends/products')).status).toBe(503);
 });
