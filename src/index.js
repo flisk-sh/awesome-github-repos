@@ -269,6 +269,11 @@ export async function handle(req, env, deps = {}) {
     return r;
   }
   if (path === '/api/v1/stars') return starsOf(env, u.searchParams.get('repo'));
+  // Stars by kind and day, worked out by the hourly job (docs/adr/0002). Trends reads it a few times a day.
+  if (path === '/api/v1/trends') {
+    const got = await readView(env, ['trends'], deps.now());
+    return got ? open(got.trends) : open({ error: 'Not worked out yet. Try again in an hour.' }, 503);
+  }
   if (path === '/api/v1/seed') return seedPage(env, u.searchParams);
   if (req.method === 'POST' && path === '/api/ingest') {
     const key = env.INGEST_KEY;
@@ -344,7 +349,7 @@ export async function handle(req, env, deps = {}) {
     if (!key || req.headers.get('authorization') !== `Bearer ${key}`) return json({ error: 'No.' }, 401);
     if (path === '/api/view') {
       const name = u.searchParams.get('name');
-      if (req.method !== 'POST' || !['core', 'extra', 'won', 'rivals'].includes(name)) return json({ error: 'POST with name=core, extra, won or rivals.' }, 400);
+      if (req.method !== 'POST' || !['core', 'extra', 'won', 'rivals', 'trends'].includes(name)) return json({ error: 'POST with name=core, extra, won, rivals or trends.' }, 400);
       const text = await req.text(), put = env.DB.prepare('INSERT INTO views (name, part, at, data) VALUES (?,?,?,?)'), parts = [];
       for (let i = 0; i < text.length; i += PART) parts.push(put.bind(name, parts.length, deps.now(), text.slice(i, i + PART)));
       if (!parts.length) return json({ error: 'Empty.' }, 400);
