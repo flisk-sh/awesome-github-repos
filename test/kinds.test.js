@@ -31,3 +31,10 @@ test('every kind has a name', () => {
   for (const [top, { parts }] of Object.entries(KINDS)) for (const part of Object.keys(parts)) expect(kindLabel(`${top}/${part}`)).toContain(': ');
   expect(kindLabel('nope/nope')).toBe('');
 });
+
+test('well-known products that say nothing about themselves have a kind too', () => {
+  expect(kindOf(p('deepseek-ai/DeepSeek-V3'))).toBe('models/running');
+  expect(kindOf(p('zed-industries/zed', 'Code at the speed of thought', 'text-editor,rust-lang'))).toBe('agents/coding');
+  expect(kindOf(p('iptv-org/iptv', '', 'iptv,m3u'))).toBe('apps/media');
+  expect(kindOf(p('zed-industries/zed-other'))).toBeNull();
+});
