@@ -1,4 +1,5 @@
 // Flisk Ranker Worker: routes plus the hourly snapshot job.
+import { partnerCard } from './ads.js';
 import { parseRepo, repoFromPath, resolveLink, slugOf, fetchRepo, hasBadge, fetchFacts, isSite, siteOf, fetchSite, hasSiteBadge } from './github.js';
 import { kindOf } from './kinds.js';
 import { trending, earned, withoutAwesome, isSkill, PERIODS, dayOf } from './score.js';
@@ -503,7 +504,7 @@ export async function handle(req, env, deps = {}) {
     const d = await load(env, today, deps.now());
     const includeAwesome = u.searchParams.get('awesome') === '1';
     const rows = ranked(d, period, today);
-    const response = html(page.home(includeAwesome ? rows : withoutAwesome(rows), period, rowSnaps(d, (includeAwesome ? rows : withoutAwesome(rows)).slice(0, 100)), d.mentions, includeAwesome, lang, u.searchParams.get('page') === '2'));
+    const response = html(page.home(includeAwesome ? rows : withoutAwesome(rows), period, rowSnaps(d, (includeAwesome ? rows : withoutAwesome(rows)).slice(0, 100)), d.mentions, includeAwesome, lang, u.searchParams.get('page') === '2', await partnerCard({ url: env.ADS_URL, fetch: deps.fetch, cache: shared() })));
     if (req.headers.has('cookie')) {
       response.headers.set('cache-control', 'private, no-store');
       response.headers.append('vary', 'Cookie');

@@ -17,6 +17,8 @@ enabled = true
 
 [vars]
 SUBMITS_PER_DAY = "500"
+# The card in the marked box beside the list (docs/adr/0003). Empty: no card.
+ADS_URL = "https://ads.flisk.si/api/place/ranker-side"
 # Public half of login.flisk.si signing key (not secret). Secret: SESSION_SECRET.
 LOGIN_PUBLIC_KEY = "g_3cGlqaMDf4mM4Bgfv8EO6js7yW_bcSW7cOUpSwLc0"
 

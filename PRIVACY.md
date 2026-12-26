@@ -26,6 +26,7 @@ The app sets this cookie:
 
 The code calls or loads these hosts:
 
+- ads.flisk.si (one card beside the list: our server asks for it for all visitors together and sends nothing about you; its picture loads from there)
 - api.github.com
 - flisk.sh (a script: flisk.sh/a.js)
 - flisk.si (a script: flisk.si/assets/bar.js, flisk.si/assets/footer.js)
