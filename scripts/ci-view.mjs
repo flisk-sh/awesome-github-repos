@@ -29,4 +29,5 @@ const view = buildView({ products, snaps, mentions }, today);
 for (const name of ['won', 'extra', 'core']) await call(`/api/view?name=${name}`, { method: 'POST', body: JSON.stringify(view[name]) });
 // After core, and allowed to fail: a Worker older than this script refuses the name, and the rest must still be saved.
 await call('/api/view?name=rivals', { method: 'POST', body: JSON.stringify(view.rivals) }).catch((e) => console.log(`competitors not saved: ${e.message}`));
+await call('/api/view?name=trends', { method: 'POST', body: JSON.stringify(view.trends) }).catch((e) => console.log(`trends not saved: ${e.message}`));
 console.log('view saved');
