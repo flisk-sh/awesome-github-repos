@@ -39,6 +39,6 @@ test('a repeated signed-out GET is answered from the cache with the same headers
     expect(await second.text()).toEndWith('<!--hit-->');
     expect(second.headers.get('cache-control')).toBe(first.headers.get('cache-control'));
     expect(second.headers.has('x-client-cache-control')).toBe(false);
-    expect(await (await get({ cookie: 'rk_user=a.b' })).text()).not.toContain('<!--hit-->');
+    expect(await (await get({ cookie: '__Host-flisk_ranker=a.b' })).text()).not.toContain('<!--hit-->');
   } finally { delete globalThis.caches; }
 });

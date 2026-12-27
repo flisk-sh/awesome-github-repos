@@ -18,9 +18,10 @@ The database holds these tables and fields:
 
 ## Cookies
 
-The app sets this cookie:
+The app sets these cookies:
 
-- `rk_user`: kept for 30 days
+- `__Host-flisk_ranker`: kept for 30 days
+- `__Host-flisk_ranker_state`: kept for 10 minutes
 
 ## Other services
 

@@ -138,7 +138,7 @@ test('the header keeps every item on the bar: the links wrap, nothing is clipped
   expect(navLinks).toContain('min-width:0');
   expect(navLinks).not.toContain('overflow');
   expect(css).not.toMatch(/scrollbar-width:none[^}]*\}nav \.nav-links/);
-  expect(/nav \.l,nav \.lang,nav \.cta,nav \.me\{([^}]*)\}/.exec(css)[1]).toContain('flex:none');
+  expect(/nav \.l,nav \.lang,nav \.cta,nav \.me,nav \.sw\{([^}]*)\}/.exec(css)[1]).toContain('flex:none');
   expect(/\.lang>summary\{([^}]*)\}/.exec(css)[1]).toContain('white-space:nowrap');
 });
 
