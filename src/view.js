@@ -6,6 +6,13 @@ import { buildLines, buildTrends } from './trends.js';
 
 const row = (r) => [r.slug, r.stars, r.forks, r.gain, r.isNew ? 1 : 0];
 
+// A repo that moved to a new owner answers under its old name too, so a product listed under both showed up twice with the same
+// stars. `names` holds the name GitHub gives each product's repo today; the old entry goes only when the new one is listed as well.
+export function withoutMoved(products, names = {}) {
+  const low = (x) => String(x || '').toLowerCase(), listed = new Set(products.map((p) => low(p.repo)));
+  return products.filter((p) => { const now = low(names[p.slug]); return !now || now === low(p.repo) || !listed.has(now); });
+}
+
 export function buildView({ products, snaps, mentions }, today) {
   const yesterday = dayOf(Date.parse(today + 'T00:00:00Z') - 864e5);
   const ranks = Object.fromEntries(Object.keys(PERIODS).map((k) => [k, trending(products, snaps, k, today).map(row)]));

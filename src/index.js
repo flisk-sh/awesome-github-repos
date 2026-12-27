@@ -496,7 +496,8 @@ export async function handle(req, env, deps = {}) {
   }
   if (path === '/api/mentions') {
     const n = Math.min(60, Math.max(1, Number(u.searchParams.get('limit')) || 10));
-    const ms = (await env.DB.prepare('SELECT url, slug, source, text, author, at FROM mentions ORDER BY at DESC LIMIT ?').bind(n).all()).results || [];
+    const each = u.searchParams.get('each') === '1'; // the home page: one mention per product
+    const got = (await env.DB.prepare('SELECT url, slug, source, text, author, at FROM mentions ORDER BY at DESC LIMIT ?').bind(each ? 60 : n).all()).results || [], ms = each ? page.newestEach(got).slice(0, n) : got;
     const sl = [...new Set(ms.map((x) => x.slug))];
     const ps = sl.length ? (await env.DB.prepare('SELECT * FROM products WHERE slug IN (' + sl.map(() => '?').join(',') + ')').bind(...sl).all()).results || [] : [];
     return json({ items: page.mentionItems(ms, ps) });
