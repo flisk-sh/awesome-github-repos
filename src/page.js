@@ -88,8 +88,9 @@ export const mark = (r, n = 44) => {
   return `<span class="mk" aria-hidden="true" style="${size}background:${toneOf(r.slug)}">${esc((r.name || '?')[0].toUpperCase())}${img}</span>`;
 };
 
+// data-flisk-as is the account the page was drawn for: the org bar (flisk.si assets/bar.js) sends it as ?as= with its own Log out.
 export function userBox(who, lang = 'en', id = 0) {
-  return who ? `<a class="sw" href="/login?switch=1">${tr(lang, 'Switch account')}</a><a class="me" href="/logout${id ? `?as=${id}` : ''}" title="Sign out"><span data-flisk-login>${esc(who)}</span> &middot; ${tr(lang, 'signed in')}</a>` : `<a class="cta" href="/login">${tr(lang, 'Sign in with GitHub')}</a>`;
+  return who ? `<a class="sw" href="/login?switch=1">${tr(lang, 'Switch account')}</a><a class="me" href="/logout${id ? `?as=${id}` : ''}" title="Sign out"><span data-flisk-login${id ? ` data-flisk-as="${id}"` : ''}>${esc(who)}</span> &middot; ${tr(lang, 'signed in')}</a>` : `<a class="cta" href="/login">${tr(lang, 'Sign in with GitHub')}</a>`;
 }
 
 

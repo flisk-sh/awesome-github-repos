@@ -42,7 +42,7 @@ test('Switch account opens the picker, and the session of now stays until the ot
 
 test('Sign out in a tab from before the switch does not sign out the other account', async () => {
   const env = newEnv(), ada = await signIn(env, { login: 'ada', id: 1 }), ben = await signIn(env, { login: 'ben', id: 2 });
-  expect(await (await get(env, '/', ada.cookie)).text()).toContain('href="/logout?as=1"');
+  expect(await (await get(env, '/', ada.cookie)).text()).toContain('href="/logout?as=1" title="Sign out"><span data-flisk-login data-flisk-as="1">ada</span>'); // the page's own link and the org bar
   expect((await get(env, '/logout?as=1', ben.cookie)).headers.get('set-cookie')).toBeNull();
   expect((await get(env, '/logout?as=2', ben.cookie)).headers.get('set-cookie')).toContain('Max-Age=0');
   expect((await get(env, '/logout', ben.cookie)).headers.get('set-cookie')).toContain('Max-Age=0');
@@ -53,8 +53,8 @@ test('the shared page cache never keeps or gives a signed-in page', async () => 
   globalThis.caches = { default: { match: async (k) => kept.get(String(k.url ?? k))?.clone(), put: async (k, r) => void kept.set(String(k.url ?? k), r), delete: async () => true } };
   try {
     const open = (c) => worker.fetch(new Request(`${O}/submit`, { headers: c ? { cookie: c } : {} }), env, { waitUntil() {} }).then((r) => r.text());
-    expect(await open(cookie)).toContain('data-flisk-login>ada<');
+    expect(await open(cookie)).toContain('data-flisk-login data-flisk-as="1">ada<');
     expect(await open()).not.toContain('ada<');
-    expect(await open(cookie)).toContain('data-flisk-login>ada<');
+    expect(await open(cookie)).toContain('data-flisk-login data-flisk-as="1">ada<');
   } finally { delete globalThis.caches; }
 });
