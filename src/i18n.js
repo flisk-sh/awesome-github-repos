@@ -95,6 +95,7 @@ const FR = {
   'Stars gained, counted the same way for everyone. Paying never changes a rank.': 'Étoiles gagnées, comptées de la même façon pour tous. Payer ne change jamais un rang.',
   'Signed in as': 'Connecté en tant que',
   'signed in': 'connecté',
+  'Switch account': 'Changer de compte',
   'Show the next {n}': 'Afficher les {n} suivants',
   'Back to the first 50': 'Revenir aux 50 premiers',
   'No products yet.': 'Aucun produit pour le moment.',
@@ -221,6 +222,7 @@ const ZH = {
   'Stars gained, counted the same way for everyone. Paying never changes a rank.': '按新增 Star 数排名，对所有产品一视同仁。付费绝不会改变排名。',
   'Signed in as': '已登录：',
   'signed in': '已登录',
+  'Switch account': '切换账号',
 };
 
 const STRINGS = { fr: FR, zh: ZH };

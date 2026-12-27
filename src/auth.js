@@ -1,36 +1,32 @@
-// Sign-in goes through login.flisk.si (flisk-sh/login). It sends the visitor back with a 60-second signed token;
-// we check it with the public key and keep the name in a signed cookie. No password, no GitHub token stored.
-import { verifyToken } from './token.js';
+// Sign-in goes through login.flisk.si (flisk-sh/login) with the session file that every Flisk site shares (src/flisk-session.js).
+// The name and GitHub number are kept in a signed cookie. No password, no GitHub token stored.
+import { fliskSession } from './flisk-session.js';
 
-const enc = new TextEncoder();
-const COOKIE = 'rk_user';
-async function hmac(secret, text) {
-  const key = await crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
-  const sig = await crypto.subtle.sign('HMAC', key, enc.encode(text));
-  return btoa(String.fromCharCode(...new Uint8Array(sig))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-}
-export const userOf = async (req, env) => {
-  const raw = new RegExp(`(?:^|;\\s*)${COOKIE}=([^;]+)`).exec(req.headers.get('cookie') || '')?.[1] || '';
-  const at = raw.lastIndexOf('.');
-  if (!raw || !env.SESSION_SECRET) return null;
-  const login = raw.slice(0, at);
-  return /^[A-Za-z0-9-]{1,39}$/.test(login) && (await hmac(env.SESSION_SECRET, login)) === raw.slice(at + 1) ? login : null;
-};
-const cookie = (v, age) => `${COOKIE}=${v}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${age}`;
+export const auth = fliskSession({ slug: 'ranker', days: 30 });
+
+// The shared file needs the site's address. A copy that does not set it uses the address of the request.
+const siteOf = (env, req) => (env.PUBLIC_ORIGIN ? env : { ...env, PUBLIC_ORIGIN: new URL(req.url).origin });
+const redirect = (location) => new Response(null, { status: 302, headers: { location, 'cache-control': 'no-store' } });
+
+/** { login, id } of the signed-in person, or null. */
+export const userOf = (req, env, now) => (env.SESSION_SECRET ? auth.read(req, siteOf(env, req), now) : null);
+/** Does this request carry a session cookie of ours? Then its page is not one for everybody. */
+export const hasSession = (req) => /(?:^|;\s*)(?:__Host-)?flisk_ranker=/.test(req.headers.get('cookie') || '');
 
 export async function authRoute(req, env, now) {
-  const u = new URL(req.url);
-  if (u.pathname === '/login') {
-    const to = new URL('https://login.flisk.si/start');
-    to.searchParams.set('return', `${u.origin}/auth`);
-    return new Response(null, { status: 302, headers: { location: to.href, 'cache-control': 'no-store' } });
+  const u = new URL(req.url), site = siteOf(env, req);
+  if (u.pathname === '/login') return auth.start(req, site, { next: '/submit' });
+  if (u.pathname === '/auth/done') {
+    const { user, next } = await auth.done(req, site, now);
+    return user && env.SESSION_SECRET ? auth.finish(site, user, next, now) : new Response('Sign-in did not work. Go back and try again.', { status: 400 });
   }
-  if (u.pathname === '/logout') return new Response(null, { status: 302, headers: { location: '/', 'set-cookie': cookie('', 0) } });
-  if (u.pathname === '/auth') {
-    const who = await verifyToken(u.searchParams.get('flisk_token'), env.LOGIN_PUBLIC_KEY, u.origin, now);
-    if (!who || !env.SESSION_SECRET) return new Response('Sign-in did not work. Go back and try again.', { status: 400 });
-    return new Response(null, { status: 302, headers: { location: '/submit', 'set-cookie': cookie(`${who.login}.${await hmac(env.SESSION_SECRET, who.login)}`, 2592000), 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' } });
+  if (u.pathname === '/logout') {
+    // A page that was opened as one account does not sign out another that was switched to later (flisk-sh/connectors ADR 0133, rule 3).
+    const as = u.searchParams.get('as'), who = as && await userOf(req, env, now);
+    if (who && String(who.id) !== as) return redirect('/');
+    const res = redirect('/');
+    res.headers.append('set-cookie', auth.signOut(site));
+    return res;
   }
   return null;
 }
-export const _hmac = hmac;

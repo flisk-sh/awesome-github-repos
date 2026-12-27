@@ -8,7 +8,7 @@ import { competitors } from './rivals.js';
 import { lookup, lookupRow } from './lookup.js';
 import { badgeSvg } from './badge.js';
 import * as page from './page.js';
-import { authRoute, userOf } from './auth.js';
+import { authRoute, hasSession, userOf } from './auth.js';
 import { fetchTrendshift } from './trendshift.js';
 import { refreshMentions, pulse, phrasesOf } from './mentions.js';
 import { withSecurityHeaders } from './security-headers.js';
@@ -16,7 +16,7 @@ import { route } from './i18n.js';
 import { OG_PNG } from './og.js';
 import { ICON_SVG, TOUCH_PNG_BASE64 } from './icon.js';
 
-const mk = (s, status, who, lang = 'en') => new Response(s.replace('<!--USER-->', page.userBox(who, lang)), { status, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'private, max-age=0' } });
+const mk = (s, status, who, lang = 'en') => new Response(s.replace('<!--USER-->', page.userBox(who?.login, lang, who?.id)), { status, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'private, max-age=0' } });
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8' } });
 const appleTouchIcon = Uint8Array.from(atob(TOUCH_PNG_BASE64), (c) => c.charCodeAt(0));
 const svg = (s) => new Response(s, { headers: { 'content-type': 'image/svg+xml; charset=utf-8', 'cache-control': 'public, max-age=300' } });
@@ -259,8 +259,8 @@ export async function handle(req, env, deps = {}) {
 
   const a = await authRoute(req, env, deps.now());
   if (a) return a;
-  const who = await userOf(req, env);
-  const html = (s, status = 200) => mk(s, status, who, lang);
+  const me = await userOf(req, env, deps.now()), who = me?.login ?? null;
+  const html = (s, status = 200) => mk(s, status, me, lang);
   if (path === '/api/repos') {
     const results = (await load(env, today, deps.now())).products.map((p) => { const kind = kindOf(p); return { slug: p.slug, repo: p.repo, ...(kind && { kind }) }; });
     // Public list of the repos Ranker tracks; Cilytics reads it from the browser to suggest what to scan, and Trends reads `kind` (docs/adr/0001).
@@ -577,7 +577,7 @@ const pageKey = (u) => u.origin + '/__page' + u.pathname + u.search;
 const UNCACHED = /^\/(api\/(mentions|ingest|history|export|view)|login|logout|auth)/;
 async function serve(req, env, ctx) {
   const u = new URL(req.url), cache = shared();
-  if (!cache || req.method !== 'GET' || UNCACHED.test(u.pathname) || req.headers.get('cookie')?.includes('rk_user=')) return handle(req, env);
+  if (!cache || req.method !== 'GET' || UNCACHED.test(u.pathname) || hasSession(req)) return handle(req, env);
   const key = pageKey(u);
   const hit = await cache.match(key).catch(() => null);
   if (hit) {
