@@ -529,14 +529,19 @@ export async function handle(req, env, deps = {}) {
 }
 
 // Hourly: at most 40 products a run (the free plan allows 50 outside calls), the ones without today's snapshot first.
+// A repo that is gone (deleted, taken down, archived) never gets a snapshot, so it was asked again every hour and took the place of a
+// repo that still answers. It is noted in `days` as gone-<day>-<slug> and asked again the next day, because a repo can come back.
 export async function snapshot(env, deps = {}) {
   deps = { fetch: deps.fetch || fetch, now: deps.now || Date.now };
   const today = dayOf(deps.now());
-  const todo = (await env.DB.prepare('SELECT p.slug, p.repo, p.verified FROM products p WHERE NOT EXISTS (SELECT 1 FROM snapshots s WHERE s.slug = p.slug AND s.day = ?) LIMIT 28').bind(today).all()).results || [];
+  const gone = `gone-${today}-`;
+  await env.DB.prepare("DELETE FROM days WHERE day >= 'gone-' AND day < ?").bind(gone).run();
+  const todo = (await env.DB.prepare('SELECT p.slug, p.repo, p.verified FROM products p WHERE NOT EXISTS (SELECT 1 FROM snapshots s WHERE s.slug = p.slug AND s.day = ?) AND NOT EXISTS (SELECT 1 FROM days d WHERE d.day = ? || p.slug) LIMIT 28').bind(today, gone).all()).results || [];
   let done = 0;
   for (const p of todo) {
     if (isSite(p.repo)) { await env.DB.prepare('INSERT OR REPLACE INTO snapshots (slug, day, stars, forks) VALUES (?,?,0,0)').bind(p.slug, today).run(); continue; }
     const r = await fetchRepo(p.repo, { fetch: deps.fetch, env });
+    if (r.gone) await env.DB.prepare('INSERT OR IGNORE INTO days (day, n) VALUES (?, 1)').bind(gone + p.slug).run();
     if (r.error) continue;
     await env.DB.prepare('INSERT OR REPLACE INTO snapshots (slug, day, stars, forks) VALUES (?,?,?,?)').bind(p.slug, today, r.stars, r.forks).run();
     done++;

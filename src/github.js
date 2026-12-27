@@ -24,16 +24,18 @@ export const slugOf = (repo) => repo.toLowerCase().replace(/[^a-z0-9]+/g, '-').r
 
 const headers = (env) => (env?.GITHUB_TOKEN ? { ...UA, authorization: `Bearer ${env.GITHUB_TOKEN}` } : UA);
 
-// { repo, name, tagline, homepage, license, language, topics, stars, forks } or { error }.
+// { repo, name, tagline, homepage, license, language, topics, stars, forks } or { error }. `gone` marks an error that asking again in an hour will not change.
 export async function fetchRepo(repo, { fetch: f = fetch, env } = {}) {
   const r = await f(`https://api.github.com/repos/${repo}`, { headers: headers(env) }).catch(() => null);
   if (!r) return { error: 'GitHub did not answer. Try again in a minute.' };
-  if (r.status === 404) return { error: 'No public repo at that link.' };
+  if (r.status === 404 || r.status === 451) return { error: 'No public repo at that link.', gone: true };
+  // GitHub also answers 403 for a repo it took down, with a `block` in the body. Without one, a 403 is a rate limit.
+  if (r.status === 403 && (await r.clone().json().catch(() => null))?.block) return { error: 'No public repo at that link.', gone: true };
   if (r.status === 403 || r.status === 429) return { error: `GitHub is busy (${r.status}). Try again in a minute.` };
   if (!r.ok) return { error: `GitHub answered ${r.status}.` };
   const j = await r.json().catch(() => null);
   if (!j || typeof j.stargazers_count !== 'number') return { error: 'GitHub gave an unexpected answer.' };
-  if (j.private || j.disabled || j.archived) return { error: j.archived ? 'This repo is archived.' : 'No public repo at that link.' };
+  if (j.private || j.disabled || j.archived) return { error: j.archived ? 'This repo is archived.' : 'No public repo at that link.', gone: true };
   return {
     repo: j.full_name || repo,
     name: j.name,
