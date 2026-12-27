@@ -47,7 +47,20 @@ test('the product page lists competitors and compares them', async () => {
   const { call } = setup();
   const page = await (await call('/w/freefall')).text();
   expect(page).toContain(COMPARE);
-  expect(page).toContain('href="/compare?p=w-freefall,f-control">vs</a>');
+  expect(page).toContain('href="/compare?p=w-freefall,f-control" aria-label="Compare with control">vs</a>');
+});
+
+test('the way on comes before the numbers, and a product without alternatives shows what rises (docs/adr/0006)', async () => {
+  const { call } = setup();
+  const before = (html, label) => { const at = html.indexOf(`id="next" style="margin:0 0 10px">${label}<`); expect(at).toBeGreaterThan(0); expect(at).toBeLessThan(html.indexOf('<div class="stats eq">')); return html.slice(at, html.indexOf('</section>', at)); };
+  expect(before(await (await call('/w/freefall')).text(), 'ALTERNATIVES')).toContain('href="/f/control"');
+  expect(await (await call('/a/http')).text()).not.toContain('RISING TODAY'); // nothing gained a star
+  const later = setup();
+  for (const p of ALL.slice(0, 5)) later.env.DB.raw.run('INSERT INTO snapshots (slug, day, stars) VALUES (?,?,?)', [p.slug, '2026-12-16', p.stars - 1]);
+  const rising = before(await (await later.call('/a/http')).text(), 'RISING TODAY');
+  expect(rising.match(/class="alt"/g).length).toBe(4);
+  expect(rising).not.toContain('href="/a/http"');
+  expect(rising).not.toContain('>vs<');
 });
 
 test('with a view, the page uses the competitors the job worked out', async () => {
