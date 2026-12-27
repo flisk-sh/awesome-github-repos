@@ -2,7 +2,7 @@
 // Past days are kept in a cached file, so an hourly run reads only the last three days. All days are read again weekly.
 // Env: INGEST_KEY, RANKER (default https://ranker.flisk.si), VIEW_CACHE (default .view-cache.json)
 import { readFileSync, writeFileSync } from 'node:fs';
-import { buildView } from '../src/view.js';
+import { buildView, withoutMoved } from '../src/view.js';
 import { dayOf } from '../src/score.js';
 
 const base = process.env.RANKER || 'https://ranker.flisk.si', key = process.env.INGEST_KEY, file = process.env.VIEW_CACHE || '.view-cache.json';
@@ -21,7 +21,10 @@ const snaps = keep ? old.snaps.filter((s) => s.day >= ago(400) && s.day < ago(2)
 for (let n = keep ? 2 : 400; n >= 0; n--) snaps.push(...await call(`/api/export?table=snapshots&day=${ago(n)}`));
 writeFileSync(file, JSON.stringify({ base: keep ? old.base : today, snaps }));
 
-const products = await call('/api/export?table=products');
+let names = {};
+try { names = JSON.parse(readFileSync(process.env.NAMES || '.repo-names.json', 'utf8')); } catch {} // the snapshot step writes it
+const all = await call('/api/export?table=products'), products = withoutMoved(all, names);
+if (all.length > products.length) console.log(`${all.length - products.length} listed twice, under an old and a new name: the old one is left out`);
 const mentions = await call('/api/export?table=mentions');
 if (!products.length || !snaps.length) throw new Error('nothing to build from');
 const view = buildView({ products, snaps, mentions }, today);
