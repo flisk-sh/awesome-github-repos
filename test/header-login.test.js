@@ -10,7 +10,7 @@ async function session() {
   const env = { DB: fakeD1(), ...LOGIN };
   return { env, cookie: (await signIn(env)).cookie };
 }
-const hooks = (html) => [...html.matchAll(/<span data-flisk-login>([^<]*)<\/span>/g)].map((m) => m[1]);
+const hooks = (html) => [...html.matchAll(/<span data-flisk-login(?: data-flisk-as="\d+")?>([^<]*)<\/span>/g)].map((m) => m[1]);
 
 test('userBox: login alone in the hook, text and link unchanged, escaped', () => {
   expect(userBox('octo-cat')).toBe('<a class="sw" href="/login?switch=1">Switch account</a><a class="me" href="/logout" title="Sign out"><span data-flisk-login>octo-cat</span> &middot; signed in</a>');
