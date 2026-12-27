@@ -418,7 +418,7 @@ export async function handle(req, env, deps = {}) {
   if (path === '/og.png') return new Response(OG_PNG, { headers: { 'content-type': 'image/png', 'cache-control': 'public, max-age=31536000, immutable' } });
   if (path === '/apple-touch-icon.png') return new Response(appleTouchIcon, { headers: { 'content-type': 'image/png', 'cache-control': 'public, max-age=31536000, immutable' } });
   if (path === '/favicon.ico') return new Response(null, { status: 308, headers: { location: '/icon.svg', 'cache-control': 'public, max-age=86400' } });
-  if (path === '/llms.txt') return new Response('# Flisk Ranker\nProducts ranked by stars gained on GitHub, with live README badges.\n- /badge/<slug>.svg?period=daily|weekly|monthly|yearly&size=large|small\n- /api/trending?period=daily\n', { headers: { 'content-type': 'text/plain' } });
+  if (path === '/llms.txt') return new Response('# Flisk Ranker\n\n> Products ranked by stars gained on GitHub, with live README badges. Free, without a key.\n\n## API\n\n- [Description of the API](https://ranker.flisk.si/openapi.json): OpenAPI 3.1, every call with its answers\n- [What rises today](https://ranker.flisk.si/api/trending?period=daily)\n- Badge: https://ranker.flisk.si/badge/<slug>.svg?period=daily|weekly|monthly|yearly&size=large|small\n', { headers: { 'content-type': 'text/plain' } });
 
   if (req.method === 'POST' && path === '/api/submit') return submitProduct(req, env, deps);
 
@@ -467,9 +467,13 @@ export async function handle(req, env, deps = {}) {
   // Prefix route (like citable.flisk.si/<address>): any GitHub address after the host opens that repo's page.
   // Listed -> 301 to its page; not listed -> the submit page with the link filled in (never auto-submits).
   const asked_repo = req.method === 'GET' || req.method === 'HEAD' ? repoFromPath(path) : '';
+  // Programs look for an API under /v1, and nobody's repository is listed there: say that nothing is here (flisk-sh/platform ADR 0022).
+  const isV1 = /^\/v1(\/|$)/i.test(path), nothingHere = () => json({ error: 'Not found. The API is described at https://ranker.flisk.si/openapi.json' }, 404);
+  if (isV1 && !asked_repo) return nothingHere();
   if (asked_repo && !/^\/(compare|live|submit|badges)$/.test(path)) {
     const d = await withProduct(env, await load(env, today, deps.now()), slugOf(asked_repo), true);
     const have = d.products.find((x) => String(x.repo || '').toLowerCase() === asked_repo.toLowerCase());
+    if (!have && isV1) return nothingHere();
     if (!have) return new Response(null, { status: 302, headers: { location: '/submit?url=' + encodeURIComponent('https://github.com/' + asked_repo), 'cache-control': 'no-store' } });
     if (path.toLowerCase() !== ('/' + have.repo).toLowerCase()) return new Response(null, { status: 301, headers: { location: '/' + have.repo, 'cache-control': 'public, max-age=86400' } });
   }
