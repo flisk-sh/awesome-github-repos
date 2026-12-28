@@ -3,6 +3,8 @@
 // Env: INGEST_KEY, RANKER (default https://ranker.flisk.si), VIEW_CACHE (default .view-cache.json)
 import { readFileSync, writeFileSync } from 'node:fs';
 import { buildView, withoutMoved } from '../src/view.js';
+import { buildCatalog } from '../src/catalog.js';
+import { withoutBlocked } from '../src/gate.js';
 import { dayOf } from '../src/score.js';
 
 const base = process.env.RANKER || 'https://ranker.flisk.si', key = process.env.INGEST_KEY, file = process.env.VIEW_CACHE || '.view-cache.json';
@@ -23,8 +25,8 @@ writeFileSync(file, JSON.stringify({ base: keep ? old.base : today, snaps }));
 
 let names = {};
 try { names = JSON.parse(readFileSync(process.env.NAMES || '.repo-names.json', 'utf8')); } catch {} // the snapshot step writes it
-const all = await call('/api/export?table=products'), products = withoutMoved(all, names);
-if (all.length > products.length) console.log(`${all.length - products.length} listed twice, under an old and a new name: the old one is left out`);
+const all = await call('/api/export?table=products'), moved = withoutMoved(all, names), products = withoutBlocked(moved);
+if (all.length > moved.length) console.log(`${all.length - moved.length} listed twice, under an old and a new name: the old one is left out`);
 const mentions = await call('/api/export?table=mentions');
 if (!products.length || !snaps.length) throw new Error('nothing to build from');
 const view = buildView({ products, snaps, mentions }, today);
@@ -34,3 +36,14 @@ for (const name of ['won', 'extra', 'core']) await call(`/api/view?name=${name}`
 await call('/api/view?name=rivals', { method: 'POST', body: JSON.stringify(view.rivals) }).catch((e) => console.log(`competitors not saved: ${e.message}`));
 for (const name of ['trends', 'lines']) await call(`/api/view?name=${name}`, { method: 'POST', body: JSON.stringify(view[name]) }).catch((e) => console.log(`${name} not saved: ${e.message}`));
 console.log('view saved');
+
+// catalog.json, which the workflow puts on the branch "catalog". With GitHub's answer missing for half the repos, the last file stays.
+let info = {};
+try { info = JSON.parse(readFileSync(process.env.INFO || '.repo-info.json', 'utf8')); } catch {}
+if (Object.keys(info).length * 2 < products.length) console.log('catalog not written: GitHub answered for too few repos');
+else {
+  const catalog = buildCatalog(moved, view, info, { now });
+  writeFileSync('catalog.json', JSON.stringify(catalog));
+  const count = (state) => catalog.items.filter((x) => x.state === state).length;
+  console.log(`catalog written: ${count('recommended')} recommended, ${count('listed')} listed, ${count('blocked')} blocked`);
+}
