@@ -13,8 +13,8 @@ for (let i = 0; i < list.length; i += 100) {
   let j = {};
   for (let attempt = 0; attempt < 2 && !j.data; attempt++) {
     if (attempt) await new Promise((done) => setTimeout(done, 5000));
-    const r = await fetch('https://api.github.com/graphql', { method: 'POST', headers: { authorization: `Bearer ${gh}`, 'user-agent': 'flisk-ranker-ci' }, body: JSON.stringify({ query: q }) });
-    j = await r.json().catch(() => ({}));
+    const r = await fetch('https://api.github.com/graphql', { method: 'POST', headers: { authorization: `Bearer ${gh}`, 'user-agent': 'flisk-ranker-ci' }, body: JSON.stringify({ query: q }) }).catch((e) => ({ status: e.message }));
+    j = (await r.json?.().catch(() => null)) || {};
     if (!j.data) console.log(`batch at ${i}: GitHub answered ${r.status} ${JSON.stringify(j.errors || j.message || '').slice(0, 200)}`);
   }
   chunk.forEach((p, n) => { const v = j.data?.[`r${n}`]; if (v) { rows.push({ slug: p.slug, stars: v.stargazerCount, forks: v.forkCount }); now[p.slug] = v.nameWithOwner; info[p.slug] = { fork: v.isFork, archived: v.isArchived, created: v.createdAt }; } });

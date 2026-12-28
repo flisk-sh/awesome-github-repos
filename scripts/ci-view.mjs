@@ -21,11 +21,7 @@ try { old = JSON.parse(readFileSync(file, 'utf8')); } catch {}
 const keep = !!old && old.base > ago(7);
 const snaps = keep ? old.snaps.filter((s) => s.day >= ago(400) && s.day < ago(2)) : [];
 for (let n = keep ? 2 : 400; n >= 0; n--) snaps.push(...await call(`/api/export?table=snapshots&day=${ago(n)}`));
-// GitHub often answers for only part of the list in one run, so what it said before is kept until it answers again.
-let fresh = {};
-try { fresh = JSON.parse(readFileSync(process.env.INFO || '.repo-info.json', 'utf8')); } catch {}
-const info = { ...old?.info, ...fresh };
-writeFileSync(file, JSON.stringify({ base: keep ? old.base : today, snaps, info }));
+writeFileSync(file, JSON.stringify({ base: keep ? old.base : today, snaps, info: old?.info }));
 
 let names = {};
 try { names = JSON.parse(readFileSync(process.env.NAMES || '.repo-names.json', 'utf8')); } catch {} // the snapshot step writes it
@@ -33,6 +29,16 @@ const all = await call('/api/export?table=products'), moved = withoutMoved(all, 
 if (all.length > moved.length) console.log(`${all.length - moved.length} listed twice, under an old and a new name: the old one is left out`);
 const mentions = await call('/api/export?table=mentions');
 if (!products.length || !snaps.length) throw new Error('nothing to build from');
+// GitHub often answers for only part of the list in one run, so an answer is kept until a newer one, for a week at most:
+// a repo that went away or private must not stay recommended.
+let fresh = {};
+try { fresh = JSON.parse(readFileSync(process.env.INFO || '.repo-info.json', 'utf8')); } catch {}
+const info = {};
+for (const p of moved) {
+  const e = fresh[p.slug] ? { ...fresh[p.slug], seen: today } : old?.info?.[p.slug];
+  if (e && e.seen >= ago(7)) info[p.slug] = e;
+}
+writeFileSync(file, JSON.stringify({ base: keep ? old.base : today, snaps, info }));
 const view = buildView({ products, snaps, mentions }, today);
 // core goes last: pages switch to the view once it is there.
 for (const name of ['won', 'extra', 'core']) await call(`/api/view?name=${name}`, { method: 'POST', body: JSON.stringify(view[name]) });
