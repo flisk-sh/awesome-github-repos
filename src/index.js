@@ -177,8 +177,15 @@ async function summary(env, slug, rank) {
   return { slug, url: `/${p.repo}`, product: { name: p.name, tagline: p.tagline, license: p.license, language: p.language, topics: p.topics, repo: p.repo, homepage: p.homepage, stars: sn?.stars || 0, verified: !!p.verified }, terms };
 }
 
+// A body that is not JSON, or is JSON but not an object ("null", "1"), reads as an empty one.
+async function jsonBody(req) {
+  const value = await req.json().catch(() => null);
+  return value && typeof value === 'object' ? value : {};
+}
+
 async function submitProduct(req, env, deps) {
-  const body = await req.json().catch(() => ({}));
+  const body = await jsonBody(req);
+  if (typeof body.url !== 'string') body.url = '';
   let repo = await resolveLink(body.url, { fetch: deps.fetch });
   // No GitHub repo behind the link: a plain website is listed as a website-only product.
   const host = repo ? '' : siteOf(body.url);
@@ -286,7 +293,7 @@ export async function handle(req, env, deps = {}) {
   if (req.method === 'POST' && path === '/api/ingest') {
     const key = env.INGEST_KEY;
     if (!key || req.headers.get('authorization') !== `Bearer ${key}`) return json({ error: 'No.' }, 401);
-    const body = await req.json().catch(() => ({}));
+    const body = await jsonBody(req);
     const rows = (Array.isArray(body.rows) ? body.rows : []).filter((r) => r && typeof r.slug === 'string' && Number.isFinite(r.stars)).slice(0, 500);
     // The first snapshot ever taken of a product is also its baseline for the day before, so gains show as soon as the next snapshot lands.
     const st = env.DB.prepare('INSERT OR REPLACE INTO snapshots (slug, day, stars, forks) VALUES (?,?,?,?)');
@@ -319,7 +326,7 @@ export async function handle(req, env, deps = {}) {
   if (req.method === 'POST' && path === '/api/ingest-history') {
     const key = env.INGEST_KEY;
     if (!key || req.headers.get('authorization') !== `Bearer ${key}`) return json({ error: 'No.' }, 401);
-    const body = await req.json().catch(() => ({}));
+    const body = await jsonBody(req);
     const rows = (Array.isArray(body.rows) ? body.rows : []).filter((r) => r && typeof r.slug === 'string' && Array.isArray(r.days)).slice(0, 20);
     const oldest = dayOf(deps.now() - 60 * 864e5), isDay = (d) => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) && d >= oldest && d < today;
     const open = new Set();
@@ -340,7 +347,7 @@ export async function handle(req, env, deps = {}) {
   if (req.method === 'POST' && path === '/api/ingest-facts') {
     const key = env.INGEST_KEY;
     if (!key || req.headers.get('authorization') !== `Bearer ${key}`) return json({ error: 'No.' }, 401);
-    const body = await req.json().catch(() => ({}));
+    const body = await jsonBody(req);
     const rows = (Array.isArray(body.rows) ? body.rows : []).filter((r) => r && typeof r.slug === 'string' && r.facts && typeof r.facts === 'object').slice(0, 200);
     const now = deps.now();
     for (let i = 0; i < rows.length; i += 45) {
