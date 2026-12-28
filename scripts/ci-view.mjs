@@ -21,7 +21,11 @@ try { old = JSON.parse(readFileSync(file, 'utf8')); } catch {}
 const keep = !!old && old.base > ago(7);
 const snaps = keep ? old.snaps.filter((s) => s.day >= ago(400) && s.day < ago(2)) : [];
 for (let n = keep ? 2 : 400; n >= 0; n--) snaps.push(...await call(`/api/export?table=snapshots&day=${ago(n)}`));
-writeFileSync(file, JSON.stringify({ base: keep ? old.base : today, snaps }));
+// GitHub often answers for only part of the list in one run, so what it said before is kept until it answers again.
+let fresh = {};
+try { fresh = JSON.parse(readFileSync(process.env.INFO || '.repo-info.json', 'utf8')); } catch {}
+const info = { ...old?.info, ...fresh };
+writeFileSync(file, JSON.stringify({ base: keep ? old.base : today, snaps, info }));
 
 let names = {};
 try { names = JSON.parse(readFileSync(process.env.NAMES || '.repo-names.json', 'utf8')); } catch {} // the snapshot step writes it
@@ -38,8 +42,6 @@ for (const name of ['trends', 'lines']) await call(`/api/view?name=${name}`, { m
 console.log('view saved');
 
 // catalog.json, which the workflow puts on the branch "catalog". With GitHub's answer missing for half the repos, the last file stays.
-let info = {};
-try { info = JSON.parse(readFileSync(process.env.INFO || '.repo-info.json', 'utf8')); } catch {}
 // GitHub is never asked about a website-only product.
 if (Object.keys(info).length * 2 < products.filter((p) => !String(p.repo).startsWith('site/')).length) console.log('catalog not written: GitHub answered for too few repos');
 else {
