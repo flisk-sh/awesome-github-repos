@@ -22,6 +22,9 @@ jobs:
         if: ${{ !cancelled() }}
         env:
           GITHUB_TOKEN: ${{ github.token }}
+      # The repos Flisk Tools lists, a few each run, so their pages there get a weekly number too.
+      - run: bun scripts/tools.mjs
+        if: ${{ !cancelled() }}
       # Backfill the past days of repos listed since the last run, so they rank by what they really gained (needs the migration and the Worker that serves /api/history-todo).
       - run: bun scripts/history.mjs
         if: ${{ !cancelled() }}
