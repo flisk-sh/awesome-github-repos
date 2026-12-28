@@ -1,5 +1,6 @@
 {
   "mode": "block",
+  "finished": { "what": "Opened a product on GitHub", "click": ["github.com/*"] },
   "guards": {
     "secret-scan": "block",
     "pinned-actions": "report",
