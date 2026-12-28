@@ -30,8 +30,8 @@ export function lookup(q, rows, limit = LOOKUP_LIMIT) {
   return hits.slice(0, limit).map(({ r }) => r);
 }
 
-// The public shape of one match.
-export const lookupRow = (r) => ({
+// The public shape of one match. `passed`: the products that are "recommended" in catalog.json (docs/adr/0007). One that was not checked yet is "listed".
+export const lookupRow = (r, passed = []) => ({
   slug: r.slug,
   name: r.name,
   repo: r.repo,
@@ -40,4 +40,5 @@ export const lookupRow = (r) => ({
   topics: String(r.topics || '').split(',').map((t) => t.trim()).filter(Boolean),
   stars: r.stars | 0,
   verified: !!r.verified,
+  gate: passed.includes(r.slug) ? 'recommended' : 'listed',
 });

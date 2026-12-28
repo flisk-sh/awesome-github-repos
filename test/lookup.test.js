@@ -1,7 +1,7 @@
 // /api/lookup: the pure matcher and the public route that reads the ranked catalog.
 import { test, expect } from 'bun:test';
 import { handle } from '../src/index.js';
-import { lookup, lookupWords } from '../src/lookup.js';
+import { lookup, lookupRow, lookupWords } from '../src/lookup.js';
 import { fakeD1 } from './fake-d1.js';
 
 const row = (slug, name, extra = {}) => ({ slug, name, repo: extra.repo ?? `acme/${slug}`, tagline: extra.tagline ?? '', topics: extra.topics ?? '', stars: extra.stars ?? 0, homepage: '', verified: 0 });
@@ -62,7 +62,9 @@ test('GET /api/lookup answers JSON with the CORS and cache headers', async () =>
   expect(r.headers.get('cache-control')).toBe('public, max-age=300');
   const body = await r.json();
   expect(body.q).toBe('kiro amazon install');
-  expect(body.matches).toEqual([{ slug: 'kiro', name: 'Kiro', repo: 'kirodotdev/kiro', tagline: 'agentic IDE', homepage: '', topics: ['ide'], stars: 42, verified: false }]);
+  expect(body.matches).toEqual([{ slug: 'kiro', name: 'Kiro', repo: 'kirodotdev/kiro', tagline: 'agentic IDE', homepage: '', topics: ['ide'], stars: 42, verified: false, gate: 'listed' }]);
+
+  expect(lookupRow({ slug: 'kiro' }, ['kiro']).gate).toBe('recommended');
 
   expect((await (await call('/api/lookup?q=x')).json()).matches).toEqual([]);
   expect((await (await call('/api/lookup')).json())).toEqual({ q: '', matches: [] });

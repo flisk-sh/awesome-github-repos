@@ -16,7 +16,7 @@ English is the default. French lives under `/fr/` and Simplified Chinese under `
 
 ## Catalog for other sites
 
-`ranker.flisk.si/catalog.json` holds every listed project with its numbers and a state: `recommended`, `listed` (with `reasons`) or `blocked`. The hourly job writes it ([docs/adr/0007](docs/adr/0007-other-sites-read-a-checked-catalog.md)). To block a project or to let one through, add `"owner/repo": "why"` to `block` or `allow` in [`src/gate.json`](src/gate.json) by pull request.
+`ranker.flisk.si/catalog.json` holds every listed project with its numbers and a state: `recommended`, `listed` (with `reasons`) or `blocked`. The hourly job writes it ([docs/adr/0007](docs/adr/0007-other-sites-read-a-checked-catalog.md)). Which projects are blocked or trusted by a person is in the list for all of Flisk, [`ethics/rules.json`](https://github.com/flisk-sh/connectors/blob/main/ethics/rules.json) in flisk-sh/connectors. `/api/lookup` gives the state as `gate`.
 
 ## Badge
 

@@ -1,5 +1,7 @@
 import { test, expect } from 'bun:test';
-import { judge, reviewWord, withoutBlocked } from '../src/gate.js';
+import RULES from '../src/ethics-rules.json';
+import { forgetRules } from '../src/ethics.js';
+import { judge, readRules, reviewWord, withoutBlocked } from '../src/gate.js';
 import { buildCatalog } from '../src/catalog.js';
 import { buildView } from '../src/view.js';
 import { handle } from '../src/index.js';
@@ -8,13 +10,13 @@ import { fakeD1 } from './fake-d1.js';
 const NOW = Date.UTC(2026, 11, 28);
 const good = { repo: 'o/tool', name: 'tool', tagline: 'A tool', topics: 'cli', homepage: '', license: 'MIT', stars: 500, forks: 40 };
 const info = { fork: false, archived: false, created: '2025-01-01T00:00:00Z' };
-const gate = { block: { 'Bad/Repo': 'malware' }, allow: { 'o/casino-math': 'a maths library' } };
+const gate = { ...RULES, trusted: { ...RULES.trusted, github: ['o/casino-math'] }, blocked: { ...RULES.blocked, github: ['Bad/Repo'], domains: ['bad.example'] } };
 const of = (change, i = info) => judge({ ...good, ...change }, i, { now: NOW, gate });
 
 test('a plain product is recommended', () => expect(of({})).toEqual({ state: 'recommended', reasons: [] }));
 
-test('gate.json blocks however the name is written, and allows over a word', () => {
-  expect(of({ repo: 'bad/repo' })).toEqual({ state: 'blocked', reasons: ['malware'] });
+test('the list blocks however the name is written, a website and a homepage too, and trusts over a word', () => {
+  for (const p of [{ repo: 'bad/repo' }, { repo: 'site/www.bad.example' }, { homepage: 'https://bad.example/x' }]) expect(of(p)).toEqual({ state: 'blocked', reasons: [] });
   expect(of({ repo: 'o/casino-math' }).state).toBe('recommended');
   expect(withoutBlocked([{ repo: 'bad/repo' }, good], gate)).toEqual([good]);
 });
@@ -51,4 +53,21 @@ test('/catalog.json points at the branch, and /api/v1/seed leaves out what waits
   expect(r.status).toBe(302);
   expect(r.headers.get('location')).toBe('https://raw.githubusercontent.com/flisk-sh/ranker/catalog/catalog.json');
   expect((await (await call('/api/v1/seed')).json()).items.map((x) => x.name)).toEqual(['a.com']);
+});
+
+test('a product that is blocked after the pages were built leaves them, the lookup and the API', async () => {
+  const db = fakeD1(), day = new Date(NOW).toISOString().slice(0, 10);
+  for (const n of ['fine', 'shady']) {
+    db.raw.run('INSERT INTO products (slug, repo, name, tagline, created) VALUES (?,?,?,?,1)', [`o-${n}`, `o/${n}`, n, 'A tool']);
+    db.raw.run('INSERT INTO snapshots (slug, day, stars) VALUES (?,?,?)', [`o-${n}`, day, 9]);
+  }
+  let blocked = [];
+  const fetch = async (u) => (String(u).endsWith('/ethics/rules.json') ? Response.json({ ...RULES, blocked: { ...RULES.blocked, github: blocked } }) : new Response('', { status: 404 }));
+  const call = async (path) => { forgetRules(); return (await handle(new Request('https://ranker.flisk.si' + path), { DB: db }, { fetch, now: () => NOW })).text(); };
+  const all = async () => [await call('/'), await call('/api/lookup?q=tool'), await call('/api/repos')].map((t) => [t.includes('fine'), t.includes('shady')]);
+  expect(await all()).toEqual(Array(3).fill([true, true]));
+  blocked = ['o/shady'];
+  expect(await all()).toEqual(Array(3).fill([true, false]));
+  forgetRules();
+  await readRules(async () => Response.json(RULES), null);
 });

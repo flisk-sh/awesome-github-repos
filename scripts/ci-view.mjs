@@ -4,7 +4,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { buildView, withoutMoved } from '../src/view.js';
 import { buildCatalog } from '../src/catalog.js';
-import { withoutBlocked } from '../src/gate.js';
+import { readRules, withoutBlocked } from '../src/gate.js';
 import { dayOf } from '../src/score.js';
 
 const base = process.env.RANKER || 'https://ranker.flisk.si', key = process.env.INGEST_KEY, file = process.env.VIEW_CACHE || '.view-cache.json';
@@ -23,6 +23,7 @@ const snaps = keep ? old.snaps.filter((s) => s.day >= ago(400) && s.day < ago(2)
 for (let n = keep ? 2 : 400; n >= 0; n--) snaps.push(...await call(`/api/export?table=snapshots&day=${ago(n)}`));
 writeFileSync(file, JSON.stringify({ base: keep ? old.base : today, snaps, info: old?.info }));
 
+await readRules(fetch, null);
 let names = {};
 try { names = JSON.parse(readFileSync(process.env.NAMES || '.repo-names.json', 'utf8')); } catch {} // the snapshot step writes it
 const all = await call('/api/export?table=products'), moved = withoutMoved(all, names), products = withoutBlocked(moved);
@@ -40,6 +41,8 @@ for (const p of moved) {
 }
 writeFileSync(file, JSON.stringify({ base: keep ? old.base : today, snaps, info }));
 const view = buildView({ products, snaps, mentions }, today);
+const catalog = buildCatalog(moved, view, info, { now });
+view.extra.passed = catalog.items.flatMap((x, i) => (x.state === 'recommended' ? [moved[i].slug] : [])); // for /api/lookup
 // core goes last: pages switch to the view once it is there.
 for (const name of ['won', 'extra', 'core']) await call(`/api/view?name=${name}`, { method: 'POST', body: JSON.stringify(view[name]) });
 // After core, and allowed to fail: a Worker older than this script refuses the name, and the rest must still be saved.
@@ -51,7 +54,6 @@ console.log('view saved');
 // GitHub is never asked about a website-only product.
 if (Object.keys(info).length * 2 < products.filter((p) => !String(p.repo).startsWith('site/')).length) console.log('catalog not written: GitHub answered for too few repos');
 else {
-  const catalog = buildCatalog(moved, view, info, { now });
   writeFileSync('catalog.json', JSON.stringify(catalog));
   const count = (state) => catalog.items.filter((x) => x.state === state).length;
   console.log(`catalog written: ${count('recommended')} recommended, ${count('listed')} listed, ${count('blocked')} blocked`);

@@ -7,8 +7,10 @@ import { join } from 'node:path';
 test('what GitHub said about a repo is kept when the next run gets no answer for it', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'ranker-')), day = new Date().toISOString().slice(0, 10);
   const products = ['a', 'b'].map((n) => ({ slug: `o-${n}`, repo: `o/${n}`, name: n, tagline: 't', license: 'MIT', topics: '', homepage: '', language: '', created: 1 }));
-  const server = Bun.serve({ port: 0, fetch(req) {
+  let passed = null;
+  const server = Bun.serve({ port: 0, async fetch(req) {
     const u = new URL(req.url), table = u.searchParams.get('table');
+    if (u.searchParams.get('name') === 'extra') passed = (await req.json()).passed;
     if (table === 'products') return Response.json(products);
     if (table === 'snapshots') return Response.json(u.searchParams.get('day') === day ? products.map((p) => ({ slug: p.slug, day, stars: 5, forks: 1 })) : []);
     return Response.json([]);
@@ -21,5 +23,6 @@ test('what GitHub said about a repo is kept when the next run gets no answer for
   };
   expect(await run(['o-a', 'o-b'])).toEqual(['recommended', 'recommended']);
   expect(await run(['o-a'])).toEqual(['recommended', 'recommended']);
+  expect(passed).toEqual(['o-a', 'o-b']);
   server.stop();
 });

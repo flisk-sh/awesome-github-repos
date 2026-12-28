@@ -5,7 +5,7 @@ import { kindOf } from './kinds.js';
 import { trending, earned, withoutAwesome, isSkill, PERIODS, dayOf } from './score.js';
 import { rowsOf, sparkSnaps } from './view.js';
 import { competitors } from './rivals.js';
-import { isBlocked, reviewWord, withoutBlocked } from './gate.js';
+import { isBlocked, readRules, reviewWord, withoutBlocked, withoutBlockedNow } from './gate.js';
 import { lookup, lookupRow } from './lookup.js';
 import { badgeSvg } from './badge.js';
 import * as page from './page.js';
@@ -81,7 +81,8 @@ async function loadView(env, now) {
   views.set(env.DB, { t: now, v });
   return v;
 }
-async function load(env, today, now = Date.now()) {
+const load = async (env, today, now) => withoutBlockedNow(await loadAll(env, today, now));
+async function loadAll(env, today, now = Date.now()) {
   const view = await loadView(env, now);
   if (view) return view;
   const hit = memo.get(env.DB);
@@ -134,7 +135,7 @@ async function withProduct(env, d, slug, all) {
   const have = d.products.find((x) => x.slug === slug);
   if (have && (!all || have.verified)) return d;
   const p = await env.DB.prepare('SELECT * FROM products WHERE slug = ?').bind(slug).first();
-  if (!p || isBlocked(p.repo)) return d;
+  if (!p || isBlocked(p)) return d;
   if (have) return { ...d, products: d.products.map((x) => (x.slug === slug ? p : x)) };
   const snaps = await snapsOf(env, [slug]);
   if (d.ranks) return { ...d, products: [...d.products, p], added: [...(d.added || []), ...trending([p], snaps)] };
@@ -207,7 +208,7 @@ async function submitProduct(req, env, deps) {
   // GitHub answers for a renamed repository with its new name. When that one is listed already, it is the same product.
   const same = await env.DB.prepare('SELECT slug FROM products WHERE repo = ?').bind(r.repo).first();
   if (same) return json(await summary(env, same.slug));
-  if (isBlocked(r.repo)) return json({ error: 'Ranker does not list this.' }, 422);
+  if (isBlocked(r)) return json({ error: 'Ranker does not list this.' }, 422);
   await env.DB.batch([
     env.DB.prepare('INSERT OR IGNORE INTO products (slug, repo, name, tagline, homepage, license, language, topics, verified, created, history) VALUES (?,?,?,?,?,?,?,?,0,?,?)').bind(slug, r.repo, r.name, r.tagline, r.homepage, r.license, r.language, r.topics, deps.now(), isSite(r.repo) ? 1 : 0),
     env.DB.prepare('INSERT OR REPLACE INTO snapshots (slug, day, stars, forks) VALUES (?,?,?,?)').bind(slug, today, r.stars, r.forks),
@@ -247,7 +248,7 @@ async function seedPage(env, sp) {
   const page = rows.slice(0, limit);
   return open({
     // Another site shows these, so a blocked one or one that waits for a person is left out (docs/adr/0007).
-    items: page.filter((p) => !isBlocked(p.repo) && !reviewWord(p)).map((p) => ({
+    items: page.filter((p) => !isBlocked(p) && !reviewWord(p)).map((p) => ({
       name: p.name,
       tagline: p.tagline || null,
       website_url: p.homepage || `https://${p.repo.slice(5)}/`,
@@ -269,6 +270,7 @@ export async function handle(req, env, deps = {}) {
 
   const a = await authRoute(req, env, deps.now());
   if (a) return a;
+  await readRules(deps.fetch);
   const me = await userOf(req, env, deps.now()), who = me?.login ?? null;
   const html = (s, status = 200) => mk(s, status, me, lang);
   if (path === '/api/repos') {
@@ -386,7 +388,7 @@ export async function handle(req, env, deps = {}) {
     // Public product lookup for agents: "kiro amazon install" finds Kiro. Reads the same catalog as /api/search.
     const q = u.searchParams.get('q') || '';
     const d = await load(env, today, deps.now());
-    const matches = lookup(q, withoutAwesome(ranked(d, 'daily', today))).map(lookupRow);
+    const matches = lookup(q, withoutAwesome(ranked(d, 'daily', today))).map((r) => lookupRow(r, d.passed));
     const r = json({ q, matches });
     r.headers.set('access-control-allow-origin', '*');
     r.headers.set('cache-control', 'public, max-age=300');
