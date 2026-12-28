@@ -5,6 +5,7 @@ import { kindOf } from './kinds.js';
 import { trending, earned, withoutAwesome, isSkill, PERIODS, dayOf } from './score.js';
 import { rowsOf, sparkSnaps } from './view.js';
 import { competitors } from './rivals.js';
+import { isBlocked, reviewWord, withoutBlocked } from './gate.js';
 import { lookup, lookupRow } from './lookup.js';
 import { badgeSvg } from './badge.js';
 import * as page from './page.js';
@@ -121,7 +122,7 @@ async function build(env, today, prev, now) {
   return { base: keep ? prev.base : today, v };
 }
 async function loadFresh(env, today, since = dayOf(Date.parse(today + 'T00:00:00Z') - 400 * 864e5), now = Date.now()) {
-  const products = (await env.DB.prepare('SELECT * FROM products').all()).results || [];
+  const products = withoutBlocked((await env.DB.prepare('SELECT * FROM products').all()).results || []);
   const snaps = (await env.DB.prepare('SELECT slug, day, stars, forks FROM snapshots WHERE day >= ?').bind(since).all()).results || [];
   const mentions = (await env.DB.prepare('SELECT m.url, m.slug, m.source, m.text, m.author, m.at FROM mentions m WHERE m.at > ? ORDER BY m.at DESC LIMIT 300').bind(now - 30 * 864e5).all()).results || [];
   const facts = Object.fromEntries(((await env.DB.prepare('SELECT slug, json FROM facts').all()).results || []).map((r) => { try { return [r.slug, JSON.parse(r.json)]; } catch { return [r.slug, null]; } }));
@@ -133,7 +134,7 @@ async function withProduct(env, d, slug, all) {
   const have = d.products.find((x) => x.slug === slug);
   if (have && (!all || have.verified)) return d;
   const p = await env.DB.prepare('SELECT * FROM products WHERE slug = ?').bind(slug).first();
-  if (!p) return d;
+  if (!p || isBlocked(p.repo)) return d;
   if (have) return { ...d, products: d.products.map((x) => (x.slug === slug ? p : x)) };
   const snaps = await snapsOf(env, [slug]);
   if (d.ranks) return { ...d, products: [...d.products, p], added: [...(d.added || []), ...trending([p], snaps)] };
@@ -206,6 +207,7 @@ async function submitProduct(req, env, deps) {
   // GitHub answers for a renamed repository with its new name. When that one is listed already, it is the same product.
   const same = await env.DB.prepare('SELECT slug FROM products WHERE repo = ?').bind(r.repo).first();
   if (same) return json(await summary(env, same.slug));
+  if (isBlocked(r.repo)) return json({ error: 'Ranker does not list this.' }, 422);
   await env.DB.batch([
     env.DB.prepare('INSERT OR IGNORE INTO products (slug, repo, name, tagline, homepage, license, language, topics, verified, created, history) VALUES (?,?,?,?,?,?,?,?,0,?,?)').bind(slug, r.repo, r.name, r.tagline, r.homepage, r.license, r.language, r.topics, deps.now(), isSite(r.repo) ? 1 : 0),
     env.DB.prepare('INSERT OR REPLACE INTO snapshots (slug, day, stars, forks) VALUES (?,?,?,?)').bind(slug, today, r.stars, r.forks),
@@ -244,7 +246,8 @@ async function seedPage(env, sp) {
   const rows = (await env.DB.prepare("SELECT slug, repo, name, tagline, homepage, topics FROM products WHERE slug > ? AND slug < 'site.' AND repo LIKE 'site/%' ORDER BY slug LIMIT ?").bind(cursor, limit + 1).all()).results || [];
   const page = rows.slice(0, limit);
   return open({
-    items: page.map((p) => ({
+    // Another site shows these, so a blocked one or one that waits for a person is left out (docs/adr/0007).
+    items: page.filter((p) => !isBlocked(p.repo) && !reviewWord(p)).map((p) => ({
       name: p.name,
       tagline: p.tagline || null,
       website_url: p.homepage || `https://${p.repo.slice(5)}/`,
@@ -409,6 +412,8 @@ export async function handle(req, env, deps = {}) {
     const f = deps.fetch, r = await f(`https://api.cloudflare.com/client/v4/accounts/${env.CF_ACCOUNT_ID}/analytics_engine/sql`, { method: 'POST', headers: { authorization: `Bearer ${env.CF_API_TOKEN}` }, body: sql }).catch(() => null);
     return json(r?.ok ? ((await r.json()).data || []) : { error: 'Hourly history did not answer.' }, r?.ok ? 200 : 502);
   }
+  // The file itself is on the branch "catalog": GitHub serves it, and no database is read.
+  if (path === '/catalog.json') return new Response(null, { status: 302, headers: { location: 'https://raw.githubusercontent.com/flisk-sh/ranker/catalog/catalog.json', 'access-control-allow-origin': '*', 'cache-control': 'public, max-age=300' } });
   if (path === '/health') return json({ ok: true });
   // /compare?p=a,b links every pair of products to more pairs, so a crawler never reaches the end. The page itself stays open.
   if (path === '/robots.txt') return new Response('User-agent: *\nAllow: /\nDisallow: /compare?\nSitemap: https://ranker.flisk.si/sitemap.xml\n', { headers: { 'content-type': 'text/plain', 'cache-control': 'public, max-age=86400' } });
