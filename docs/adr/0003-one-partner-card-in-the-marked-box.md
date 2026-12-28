@@ -22,3 +22,5 @@ Status: Accepted (2026-12-26). The owner asked for cards from [ads.flisk.si](htt
 
 - No new request for a visitor except the picture, and one an hour from each Cloudflare location to the exchange.
 - With more than one partner the page of a signed-in person can differ from one load to the next, so its `etag` matches less often.
+
+Update (2026-12-28): a paid card says "Sponsored" and does not say "Nobody paid for it" ([partners ADR 0023](https://github.com/flisk-sh/partners/blob/main/docs/adr/0023-ads-you-paid-for-and-pay-to-be-shown.md)).
