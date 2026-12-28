@@ -23,4 +23,5 @@ Tools, MCPs, the roadmap and cmd list some of the same projects, and only Ranker
 
 - The data is hours old. A failed run leaves the last file in place.
 - The rules do not read the code, the README or an MCP server's tool descriptions. "recommended" does not mean safe.
+- `block` matches a name. A blocked repository that is renamed needs its new name added.
 - A change to `gate.json` reaches the pages with the next hourly run, and the file with it.

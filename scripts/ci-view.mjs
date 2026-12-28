@@ -40,7 +40,8 @@ console.log('view saved');
 // catalog.json, which the workflow puts on the branch "catalog". With GitHub's answer missing for half the repos, the last file stays.
 let info = {};
 try { info = JSON.parse(readFileSync(process.env.INFO || '.repo-info.json', 'utf8')); } catch {}
-if (Object.keys(info).length * 2 < products.length) console.log('catalog not written: GitHub answered for too few repos');
+// GitHub is never asked about a website-only product.
+if (Object.keys(info).length * 2 < products.filter((p) => !String(p.repo).startsWith('site/')).length) console.log('catalog not written: GitHub answered for too few repos');
 else {
   const catalog = buildCatalog(moved, view, info, { now });
   writeFileSync('catalog.json', JSON.stringify(catalog));
