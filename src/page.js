@@ -204,7 +204,7 @@ export function home(rows, period, snaps = [], ments = [], awesome = false, lang
 <div class="card"><div class="lbl"><span class="lv"></span>${T('LIVE MENTIONS')}</div><div id="lm">${newest.slice(0, 10).map((m) => mrow(m, rows.find((r) => r.slug === m.slug))).join('') || `<p style="margin:10px 0 14px;font-size:14px;color:#9AA0AA">${T('No mentions yet. We look every hour.')}</p>`}</div><p style="margin-top:14px"><a class="btn" href="/live">${T('Open live mentions')}</a></p></div>
 <div class="card blue"><div class="lbl">${T('FOR MAKERS')}</div><p style="margin:10px 0 14px;font-size:14px;color:#B8BDC6">${T('Paste one link. We read GitHub every day and give you a live badge. Nobody can buy a rank.')}</p><a class="btn p" href="${P}/submit">${T('Claim your page')}</a></div>${sponsor(partner, T)}</div></div>
 <div class="stats"><div><b>${rows.length}</b><span class="lbl">${T('Products listed')}</span></div><div><b>${short(stars)}</b><span class="lbl">${T('Stars in total')}</span></div><div><b>+${short(gain)}</b><span class="lbl">${T(PLAB[period]).toLowerCase()}</span></div>${ver ? `<div><b>${ver}</b><span class="lbl">${T('Verified by makers')}</span></div>` : ''}</div>`;
-  return shell('Ranker', body, { script: GLOBE + ';' + FILTER + ';' + MORE_ROWS + ';' + POLL, lang, alt: '/' });}
+  return shell('Flisk Ranker', body, { script: GLOBE + ';' + FILTER + ';' + MORE_ROWS + ';' + POLL, lang, alt: '/' });}
 
 // A product's page lives at its GitHub path, like ranker.flisk.si/owner/repo.
 export const pageOf = (r) => (r && r.repo ? '/' + r.repo : '/p/' + r.slug);
