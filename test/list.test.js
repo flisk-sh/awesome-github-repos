@@ -45,7 +45,7 @@ test('GitHub decides if a new repo can be added', async () => {
   expect(await ask({ ...ok, fork: true })).toContain('fork');
   expect(await ask({ ...ok, archived: true })).toContain('archived');
   expect(await ask({ ...ok, license: null })).toContain('license');
-  expect(ask({}, 403)).rejects.toThrow('403');
+  await expect(ask({}, 403)).rejects.toThrow('403');
 });
 
 test('only the new repos are asked about, also when README.md had no list before', () => {
