@@ -3,7 +3,7 @@
 import { listed } from './listed.mjs';
 
 // Tools' catalog, from its public repository. Skills are left out: one repository holds many of them.
-export const SOURCE = 'https://raw.githubusercontent.com/flisk-sh/flisk-tools/main/services/app/web/src/catalog.generated.json';
+export const SOURCE = 'https://raw.githubusercontent.com/flisk-sh/awesome-claude-skills/main/services/app/web/src/catalog.generated.json';
 // A run adds a few at a time: the Worker's GitHub limit can be 60 calls an hour, and the day's submit cap is shared.
 export const PER_RUN = 40;
 
