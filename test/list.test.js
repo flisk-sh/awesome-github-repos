@@ -27,7 +27,9 @@ test('a wrong line gets the right one back', () => {
   expect(says([row('a/b', `${'x'.repeat(130)}.`)])).toContain('130');
   expect(says([row('a/b', 'Works.'), row('A/B', 'Works.')])).toContain('already on line');
   expect(says([row('b/b', 'Works.'), row('a/a', 'Works.')])).toContain('A to Z');
+  expect(says([row('a/b-c', 'Works.'), row('a/b.c', 'Works.')])).toContain('same badge');
   expect(says([])).toContain('has no repos');
+  expect(readList(`${page([row('a/b', 'Works.')])}\n## Databases\n\n${row('c/d', 'Works.')}`).bad.join()).toContain('under one of these headings');
 });
 
 test('a description cannot hold a link, HTML, code or a name to call', () => {

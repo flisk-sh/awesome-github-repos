@@ -23,16 +23,18 @@ export function readList(md) {
   let topic = '';
   md.split(/\r?\n/).forEach((line, i) => {
     if (line.startsWith('## ')) topic = TOPICS.includes(line.slice(3).trim()) ? line.slice(3).trim() : '';
+    // A repo outside the topics would get no check and no rank. The example is the only one.
+    if (!topic && /^\s*(\||[-*]) *\[[^\]]+\]\(https:\/\/github\.com\/[^/)]+\/[^/)]+\)/.test(line) && !line.startsWith('| [owner/name]') && !line.startsWith('- Lists for')) bad.push(`README.md line ${i + 1}: put your line under one of these headings: ${TOPICS.join(', ')}`);
     if (!topic || !line.trim() || line.startsWith('## ') || line === '| Repo | What it does | This week |' || line === '| --- | --- | --- |') return;
     const say = (words) => bad.push(`README.md line ${i + 1}: ${words}`);
     const m = ROW.exec(line);
     if (!m || !REPO.test(m[2])) return say(`write it like this: ${row('owner/name', 'What a person can do with it, in one sentence.')}`);
-    const [, name, repo, text] = m, key = repo.toLowerCase();
+    const [, name, repo, text] = m, key = slugOf(repo); // Ranker's own key: a/b.c and a/b-c are one place there
     if (name !== repo) say(`the name in [ ] is ${repo}, the same as in the address`);
     if (text.length > TEXT_MAX || !/[.?!]$/.test(text)) say(`the description is one sentence of up to ${TEXT_MAX} characters, with a full stop`);
     if (/[|<>[\]`]|https?:|(^|\s)@\w/.test(text)) say('the description is plain words: no links, HTML, code or @names');
     else if (line !== row(repo, text)) say(`the badge is not the one of this repo. The whole line: ${row(repo, text)}`);
-    if (seen.has(key)) say(`${repo} is already on line ${seen.get(key)}`);
+    if (seen.has(key)) say(`${repo} is already on line ${seen.get(key)}, or has the same badge as the repo there`);
     seen.set(key, i + 1);
     if (isBlocked({ repo }, COPY)) say(`${repo} cannot be on this list`);
     entries.push({ repo, text, topic, line: i + 1 });
@@ -79,7 +81,7 @@ export async function submit(entries, { fetchFn = fetch, base = process.env.RANK
 if (import.meta.main) {
   const [mode, file] = process.argv.slice(2), md = readFileSync(new URL('../README.md', import.meta.url), 'utf8');
   const { entries, bad } = readList(md);
-  if (mode === '--submit') await submit(entries);
+  if (mode === '--submit') process.exitCode = (await submit(entries)).failed ? 1 : 0;
   else {
     if (mode === '--new') for (const e of added(md, readFileSync(file, 'utf8'))) {
       const why = await problemOf(e.repo);
