@@ -1,75 +1,155 @@
-# Flisk Ranker
+<div align="center">
 
-Products ranked by stars gained on GitHub, each with a live README badge.
+# Awesome GitHub Repos
 
-- Submit with one GitHub link. Name, description, license and stars are imported.
-- Open any GitHub repo at `ranker.flisk.si/<address>`: `/owner/repo`, `/github.com/owner/repo` or `/https://github.com/owner/repo` (also `www.`, `http://`, `.git`, a trailing slash or extra path) goes to its page, or to the submit form with the link filled in when it is not listed yet.
-- Rank = stars gained over today, this week, this month or this year, counted the same way for everyone.
-- A product page lists up to four alternatives, and its Compare button puts the first three beside it. They are worked out from each repo's name, description and topics ([`src/rivals.js`](src/rivals.js)), by the hourly view job. To name a competitor outright, add the topic `<name>-alternative` to your repo, or write "alternative to <name>" in its description, before you submit it.
-- Every product gets an animated SVG badge: 250x55 (default) or 20 px high (`?size=small`).
-- The badge look is one of 625: the body (25, from total stars) times the navy rank (25, from rank position).
-- A product is "verified" when its README contains the badge.
+**Good projects on GitHub, by topic, each with its live rank.**
 
-## Languages
+The ranks come from [Flisk Ranker](https://ranker.flisk.si), which counts new stars the same way for everyone.
 
-English is the default. French lives under `/fr/` and Simplified Chinese under `/zh/` (the home page and `/submit` in each); every language of a page links to the others with `hreflang` (and `x-default` points to English). Strings live in `src/i18n.js`; a missing key falls back to English. Other pages, the product rows and the live search messages are English for now. To add a language, add it to `LANG_LIST` and its strings to `STRINGS`; the routes, picker and `hreflang` links follow. Any other `/fr/<x>` or `/zh/<x>` path is still a GitHub `owner/repo` path.
+**[Add your repo with a pull request](https://github.com/flisk-sh/awesome-github-repos/edit/main/README.md)** · **[Add it on the website](https://ranker.flisk.si/submit)**
 
-## Catalog for other sites
+[AI agents](#ai-agents) · [AI models](#ai-models) · [Tools for programmers](#tools-for-programmers) · [Websites and design](#websites-and-design) · [Apps](#apps) · [Games and 3D](#games-and-3d) · [Security](#security) · [Learning](#learning)
 
-`ranker.flisk.si/catalog.json` holds every listed project with its numbers and a state: `recommended`, `listed` (with `reasons`) or `blocked`. The hourly job writes it ([docs/adr/0007](docs/adr/0007-other-sites-read-a-checked-catalog.md)). Which projects are blocked or trusted by a person is in the list for all of Flisk, [`ethics/rules.json`](https://github.com/flisk-sh/connectors/blob/main/ethics/rules.json) in flisk-sh/connectors. `/api/lookup` gives the state as `gate`.
+</div>
 
-## Badge
+---
+
+## AI agents
+
+| Repo | What it does | This week |
+| --- | --- | --- |
+| [anomalyco/opencode](https://github.com/anomalyco/opencode) | A coding agent for your terminal that works with many models. | [![Rank](https://ranker.flisk.si/badge/anomalyco-opencode.svg?period=weekly&size=small)](https://ranker.flisk.si/p/anomalyco-opencode) |
+| [browser-use/browser-use](https://github.com/browser-use/browser-use) | Lets an AI agent use a web browser for you. | [![Rank](https://ranker.flisk.si/badge/browser-use-browser-use.svg?period=weekly&size=small)](https://ranker.flisk.si/p/browser-use-browser-use) |
+| [bytedance/deer-flow](https://github.com/bytedance/deer-flow) | An agent that researches, writes code and works on long tasks. | [![Rank](https://ranker.flisk.si/badge/bytedance-deer-flow.svg?period=weekly&size=small)](https://ranker.flisk.si/p/bytedance-deer-flow) |
+| [github/spec-kit](https://github.com/github/spec-kit) | Write what you want to build first, then let a coding agent build it. | [![Rank](https://ranker.flisk.si/badge/github-spec-kit.svg?period=weekly&size=small)](https://ranker.flisk.si/p/github-spec-kit) |
+| [langflow-ai/langflow](https://github.com/langflow-ai/langflow) | Build AI agents and workflows by connecting blocks on a page. | [![Rank](https://ranker.flisk.si/badge/langflow-ai-langflow.svg?period=weekly&size=small)](https://ranker.flisk.si/p/langflow-ai-langflow) |
+| [mattpocock/skills](https://github.com/mattpocock/skills) | Skills that teach a coding agent how an engineer works. | [![Rank](https://ranker.flisk.si/badge/mattpocock-skills.svg?period=weekly&size=small)](https://ranker.flisk.si/p/mattpocock-skills) |
+| [obra/superpowers](https://github.com/obra/superpowers) | A set of skills that gives a coding agent a way of working. | [![Rank](https://ranker.flisk.si/badge/obra-superpowers.svg?period=weekly&size=small)](https://ranker.flisk.si/p/obra-superpowers) |
+| [OpenHands/OpenHands](https://github.com/OpenHands/OpenHands) | An AI developer that changes code, runs commands and browses the web. | [![Rank](https://ranker.flisk.si/badge/openhands-openhands.svg?period=weekly&size=small)](https://ranker.flisk.si/p/openhands-openhands) |
+| [thedotmack/claude-mem](https://github.com/thedotmack/claude-mem) | Remembers what your coding agent did in earlier sessions. | [![Rank](https://ranker.flisk.si/badge/thedotmack-claude-mem.svg?period=weekly&size=small)](https://ranker.flisk.si/p/thedotmack-claude-mem) |
+
+## AI models
+
+| Repo | What it does | This week |
+| --- | --- | --- |
+| [Comfy-Org/ComfyUI](https://github.com/Comfy-Org/ComfyUI) | Make pictures and video with AI by connecting nodes. | [![Rank](https://ranker.flisk.si/badge/comfy-org-comfyui.svg?period=weekly&size=small)](https://ranker.flisk.si/p/comfy-org-comfyui) |
+| [ggml-org/llama.cpp](https://github.com/ggml-org/llama.cpp) | Run language models on your own computer, in plain C and C++. | [![Rank](https://ranker.flisk.si/badge/ggml-org-llama-cpp.svg?period=weekly&size=small)](https://ranker.flisk.si/p/ggml-org-llama-cpp) |
+| [huggingface/transformers](https://github.com/huggingface/transformers) | Use and train thousands of AI models from Python. | [![Rank](https://ranker.flisk.si/badge/huggingface-transformers.svg?period=weekly&size=small)](https://ranker.flisk.si/p/huggingface-transformers) |
+| [infiniflow/ragflow](https://github.com/infiniflow/ragflow) | Ask questions about your own documents and get answers with sources. | [![Rank](https://ranker.flisk.si/badge/infiniflow-ragflow.svg?period=weekly&size=small)](https://ranker.flisk.si/p/infiniflow-ragflow) |
+| [ollama/ollama](https://github.com/ollama/ollama) | Download and run open AI models on your own computer. | [![Rank](https://ranker.flisk.si/badge/ollama-ollama.svg?period=weekly&size=small)](https://ranker.flisk.si/p/ollama-ollama) |
+| [openai/whisper](https://github.com/openai/whisper) | Turns speech into text in many languages. | [![Rank](https://ranker.flisk.si/badge/openai-whisper.svg?period=weekly&size=small)](https://ranker.flisk.si/p/openai-whisper) |
+| [PaddlePaddle/PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR) | Reads the text in pictures and PDF files. | [![Rank](https://ranker.flisk.si/badge/paddlepaddle-paddleocr.svg?period=weekly&size=small)](https://ranker.flisk.si/p/paddlepaddle-paddleocr) |
+| [unslothai/unsloth](https://github.com/unslothai/unsloth) | Run and train AI models on your own computer. | [![Rank](https://ranker.flisk.si/badge/unslothai-unsloth.svg?period=weekly&size=small)](https://ranker.flisk.si/p/unslothai-unsloth) |
+| [vllm-project/vllm](https://github.com/vllm-project/vllm) | Serves AI models to many people at once, fast. | [![Rank](https://ranker.flisk.si/badge/vllm-project-vllm.svg?period=weekly&size=small)](https://ranker.flisk.si/p/vllm-project-vllm) |
+
+## Tools for programmers
+
+| Repo | What it does | This week |
+| --- | --- | --- |
+| [astral-sh/uv](https://github.com/astral-sh/uv) | A very fast package and project manager for Python. | [![Rank](https://ranker.flisk.si/badge/astral-sh-uv.svg?period=weekly&size=small)](https://ranker.flisk.si/p/astral-sh-uv) |
+| [caddyserver/caddy](https://github.com/caddyserver/caddy) | A web server that sets up HTTPS for you. | [![Rank](https://ranker.flisk.si/badge/caddyserver-caddy.svg?period=weekly&size=small)](https://ranker.flisk.si/p/caddyserver-caddy) |
+| [denoland/deno](https://github.com/denoland/deno) | Runs JavaScript and TypeScript, with the tools built in. | [![Rank](https://ranker.flisk.si/badge/denoland-deno.svg?period=weekly&size=small)](https://ranker.flisk.si/p/denoland-deno) |
+| [fastapi/fastapi](https://github.com/fastapi/fastapi) | Build an API in Python, with its documentation made for you. | [![Rank](https://ranker.flisk.si/badge/fastapi-fastapi.svg?period=weekly&size=small)](https://ranker.flisk.si/p/fastapi-fastapi) |
+| [hoppscotch/hoppscotch](https://github.com/hoppscotch/hoppscotch) | Try and test an API from your browser. | [![Rank](https://ranker.flisk.si/badge/hoppscotch-hoppscotch.svg?period=weekly&size=small)](https://ranker.flisk.si/p/hoppscotch-hoppscotch) |
+| [jesseduffield/lazygit](https://github.com/jesseduffield/lazygit) | Use Git from a simple screen in your terminal. | [![Rank](https://ranker.flisk.si/badge/jesseduffield-lazygit.svg?period=weekly&size=small)](https://ranker.flisk.si/p/jesseduffield-lazygit) |
+| [junegunn/fzf](https://github.com/junegunn/fzf) | Find files, commands and more by typing a few letters. | [![Rank](https://ranker.flisk.si/badge/junegunn-fzf.svg?period=weekly&size=small)](https://ranker.flisk.si/p/junegunn-fzf) |
+| [louislam/uptime-kuma](https://github.com/louislam/uptime-kuma) | Watches your websites and tells you when one is down. | [![Rank](https://ranker.flisk.si/badge/louislam-uptime-kuma.svg?period=weekly&size=small)](https://ranker.flisk.si/p/louislam-uptime-kuma) |
+| [microsoft/vscode](https://github.com/microsoft/vscode) | The code editor behind Visual Studio Code. | [![Rank](https://ranker.flisk.si/badge/microsoft-vscode.svg?period=weekly&size=small)](https://ranker.flisk.si/p/microsoft-vscode) |
+| [ohmyzsh/ohmyzsh](https://github.com/ohmyzsh/ohmyzsh) | Themes and plugins for the zsh terminal. | [![Rank](https://ranker.flisk.si/badge/ohmyzsh-ohmyzsh.svg?period=weekly&size=small)](https://ranker.flisk.si/p/ohmyzsh-ohmyzsh) |
+| [supabase/supabase](https://github.com/supabase/supabase) | A Postgres database with sign-in, storage and an API. | [![Rank](https://ranker.flisk.si/badge/supabase-supabase.svg?period=weekly&size=small)](https://ranker.flisk.si/p/supabase-supabase) |
+
+## Websites and design
+
+| Repo | What it does | This week |
+| --- | --- | --- |
+| [excalidraw/excalidraw](https://github.com/excalidraw/excalidraw) | A whiteboard for drawings that look made by hand. | [![Rank](https://ranker.flisk.si/badge/excalidraw-excalidraw.svg?period=weekly&size=small)](https://ranker.flisk.si/p/excalidraw-excalidraw) |
+| [gohugoio/hugo](https://github.com/gohugoio/hugo) | Builds a website from text files in a moment. | [![Rank](https://ranker.flisk.si/badge/gohugoio-hugo.svg?period=weekly&size=small)](https://ranker.flisk.si/p/gohugoio-hugo) |
+| [juliangarnier/anime](https://github.com/juliangarnier/anime) | Animate anything on a web page with JavaScript. | [![Rank](https://ranker.flisk.si/badge/juliangarnier-anime.svg?period=weekly&size=small)](https://ranker.flisk.si/p/juliangarnier-anime) |
+| [microsoft/playwright](https://github.com/microsoft/playwright) | Test a website in Chrome, Firefox and Safari's engine. | [![Rank](https://ranker.flisk.si/badge/microsoft-playwright.svg?period=weekly&size=small)](https://ranker.flisk.si/p/microsoft-playwright) |
+| [penpot/penpot](https://github.com/penpot/penpot) | A design tool for teams that you can host yourself. | [![Rank](https://ranker.flisk.si/badge/penpot-penpot.svg?period=weekly&size=small)](https://ranker.flisk.si/p/penpot-penpot) |
+| [shadcn-ui/ui](https://github.com/shadcn-ui/ui) | Good-looking parts for React that you copy and change. | [![Rank](https://ranker.flisk.si/badge/shadcn-ui-ui.svg?period=weekly&size=small)](https://ranker.flisk.si/p/shadcn-ui-ui) |
+| [storybookjs/storybook](https://github.com/storybookjs/storybook) | Build and test the parts of a page one by one. | [![Rank](https://ranker.flisk.si/badge/storybookjs-storybook.svg?period=weekly&size=small)](https://ranker.flisk.si/p/storybookjs-storybook) |
+| [sveltejs/svelte](https://github.com/sveltejs/svelte) | Build web pages with little code and a small download. | [![Rank](https://ranker.flisk.si/badge/sveltejs-svelte.svg?period=weekly&size=small)](https://ranker.flisk.si/p/sveltejs-svelte) |
+| [tailwindlabs/tailwindcss](https://github.com/tailwindlabs/tailwindcss) | Style a page with short class names. | [![Rank](https://ranker.flisk.si/badge/tailwindlabs-tailwindcss.svg?period=weekly&size=small)](https://ranker.flisk.si/p/tailwindlabs-tailwindcss) |
+| [vitejs/vite](https://github.com/vitejs/vite) | Starts and builds a web project fast. | [![Rank](https://ranker.flisk.si/badge/vitejs-vite.svg?period=weekly&size=small)](https://ranker.flisk.si/p/vitejs-vite) |
+
+## Apps
+
+| Repo | What it does | This week |
+| --- | --- | --- |
+| [Genymobile/scrcpy](https://github.com/Genymobile/scrcpy) | See and control your Android phone from your computer. | [![Rank](https://ranker.flisk.si/badge/genymobile-scrcpy.svg?period=weekly&size=small)](https://ranker.flisk.si/p/genymobile-scrcpy) |
+| [ghostty-org/ghostty](https://github.com/ghostty-org/ghostty) | A fast terminal app for Mac and Linux. | [![Rank](https://ranker.flisk.si/badge/ghostty-org-ghostty.svg?period=weekly&size=small)](https://ranker.flisk.si/p/ghostty-org-ghostty) |
+| [home-assistant/core](https://github.com/home-assistant/core) | Controls the lights, heating and devices in your home. | [![Rank](https://ranker.flisk.si/badge/home-assistant-core.svg?period=weekly&size=small)](https://ranker.flisk.si/p/home-assistant-core) |
+| [immich-app/immich](https://github.com/immich-app/immich) | Keep your photos and videos on your own server. | [![Rank](https://ranker.flisk.si/badge/immich-app-immich.svg?period=weekly&size=small)](https://ranker.flisk.si/p/immich-app-immich) |
+| [microsoft/markitdown](https://github.com/microsoft/markitdown) | Turns Word, Excel, PDF and other files into Markdown. | [![Rank](https://ranker.flisk.si/badge/microsoft-markitdown.svg?period=weekly&size=small)](https://ranker.flisk.si/p/microsoft-markitdown) |
+| [microsoft/PowerToys](https://github.com/microsoft/PowerToys) | Small extra tools for Windows, from Microsoft. | [![Rank](https://ranker.flisk.si/badge/microsoft-powertoys.svg?period=weekly&size=small)](https://ranker.flisk.si/p/microsoft-powertoys) |
+| [paperless-ngx/paperless-ngx](https://github.com/paperless-ngx/paperless-ngx) | Scans your paper letters and makes them easy to find. | [![Rank](https://ranker.flisk.si/badge/paperless-ngx-paperless-ngx.svg?period=weekly&size=small)](https://ranker.flisk.si/p/paperless-ngx-paperless-ngx) |
+| [rustdesk/rustdesk](https://github.com/rustdesk/rustdesk) | Use another computer from far away, through your own server. | [![Rank](https://ranker.flisk.si/badge/rustdesk-rustdesk.svg?period=weekly&size=small)](https://ranker.flisk.si/p/rustdesk-rustdesk) |
+| [syncthing/syncthing](https://github.com/syncthing/syncthing) | Keeps folders the same on all your devices, without a cloud. | [![Rank](https://ranker.flisk.si/badge/syncthing-syncthing.svg?period=weekly&size=small)](https://ranker.flisk.si/p/syncthing-syncthing) |
+
+## Games and 3D
+
+| Repo | What it does | This week |
+| --- | --- | --- |
+| [ahujasid/mcp-for-blender](https://github.com/ahujasid/mcp-for-blender) | Lets an AI model work in Blender for you. | [![Rank](https://ranker.flisk.si/badge/ahujasid-mcp-for-blender.svg?period=weekly&size=small)](https://ranker.flisk.si/p/ahujasid-mcp-for-blender) |
+| [BabylonJS/Babylon.js](https://github.com/BabylonJS/Babylon.js) | Make 3D scenes and games for the browser. | [![Rank](https://ranker.flisk.si/badge/babylonjs-babylon-js.svg?period=weekly&size=small)](https://ranker.flisk.si/p/babylonjs-babylon-js) |
+| [godotengine/godot](https://github.com/godotengine/godot) | A complete tool to make 2D and 3D games. | [![Rank](https://ranker.flisk.si/badge/godotengine-godot.svg?period=weekly&size=small)](https://ranker.flisk.si/p/godotengine-godot) |
+| [Klipper3d/klipper](https://github.com/Klipper3d/klipper) | Makes a 3D printer faster and more exact. | [![Rank](https://ranker.flisk.si/badge/klipper3d-klipper.svg?period=weekly&size=small)](https://ranker.flisk.si/p/klipper3d-klipper) |
+| [mrdoob/three.js](https://github.com/mrdoob/three.js) | Show 3D on a web page with JavaScript. | [![Rank](https://ranker.flisk.si/badge/mrdoob-three-js.svg?period=weekly&size=small)](https://ranker.flisk.si/p/mrdoob-three-js) |
+| [ocornut/imgui](https://github.com/ocornut/imgui) | Simple menus and tools for games and 3D programs in C++. | [![Rank](https://ranker.flisk.si/badge/ocornut-imgui.svg?period=weekly&size=small)](https://ranker.flisk.si/p/ocornut-imgui) |
+| [RodZill4/material-maker](https://github.com/RodZill4/material-maker) | Make textures and paint 3D models. | [![Rank](https://ranker.flisk.si/badge/rodzill4-material-maker.svg?period=weekly&size=small)](https://ranker.flisk.si/p/rodzill4-material-maker) |
+
+## Security
+
+| Repo | What it does | This week |
+| --- | --- | --- |
+| [NationalSecurityAgency/ghidra](https://github.com/NationalSecurityAgency/ghidra) | Take a program apart to see how it works. | [![Rank](https://ranker.flisk.si/badge/nationalsecurityagency-ghidra.svg?period=weekly&size=small)](https://ranker.flisk.si/p/nationalsecurityagency-ghidra) |
+| [NVIDIA/garak](https://github.com/NVIDIA/garak) | Tests an AI model for ways to trick it. | [![Rank](https://ranker.flisk.si/badge/nvidia-garak.svg?period=weekly&size=small)](https://ranker.flisk.si/p/nvidia-garak) |
+| [openbao/openbao](https://github.com/openbao/openbao) | Keeps passwords and keys in one safe place for your servers. | [![Rank](https://ranker.flisk.si/badge/openbao-openbao.svg?period=weekly&size=small)](https://ranker.flisk.si/p/openbao-openbao) |
+| [pocket-id/pocket-id](https://github.com/pocket-id/pocket-id) | Sign in to your own services with a passkey. | [![Rank](https://ranker.flisk.si/badge/pocket-id-pocket-id.svg?period=weekly&size=small)](https://ranker.flisk.si/p/pocket-id-pocket-id) |
+| [projectdiscovery/nuclei](https://github.com/projectdiscovery/nuclei) | Checks your websites and servers for known holes. | [![Rank](https://ranker.flisk.si/badge/projectdiscovery-nuclei.svg?period=weekly&size=small)](https://ranker.flisk.si/p/projectdiscovery-nuclei) |
+| [ungoogled-software/ungoogled-chromium](https://github.com/ungoogled-software/ungoogled-chromium) | The Chromium browser without the parts that talk to Google. | [![Rank](https://ranker.flisk.si/badge/ungoogled-software-ungoogled-chromium.svg?period=weekly&size=small)](https://ranker.flisk.si/p/ungoogled-software-ungoogled-chromium) |
+| [usestrix/strix](https://github.com/usestrix/strix) | An AI agent that looks for security holes in your own app. | [![Rank](https://ranker.flisk.si/badge/usestrix-strix.svg?period=weekly&size=small)](https://ranker.flisk.si/p/usestrix-strix) |
+
+## Learning
+
+| Repo | What it does | This week |
+| --- | --- | --- |
+| [EbookFoundation/free-programming-books](https://github.com/EbookFoundation/free-programming-books) | Thousands of free books about programming, in many languages. | [![Rank](https://ranker.flisk.si/badge/ebookfoundation-free-programming-books.svg?period=weekly&size=small)](https://ranker.flisk.si/p/ebookfoundation-free-programming-books) |
+| [freeCodeCamp/freeCodeCamp](https://github.com/freeCodeCamp/freeCodeCamp) | Free lessons in programming, from the first line to a job. | [![Rank](https://ranker.flisk.si/badge/freecodecamp-freecodecamp.svg?period=weekly&size=small)](https://ranker.flisk.si/p/freecodecamp-freecodecamp) |
+| [jwasham/coding-interview-university](https://github.com/jwasham/coding-interview-university) | A study plan to become a software engineer. | [![Rank](https://ranker.flisk.si/badge/jwasham-coding-interview-university.svg?period=weekly&size=small)](https://ranker.flisk.si/p/jwasham-coding-interview-university) |
+| [microsoft/generative-ai-for-beginners](https://github.com/microsoft/generative-ai-for-beginners) | Lessons to start building with AI. | [![Rank](https://ranker.flisk.si/badge/microsoft-generative-ai-for-beginners.svg?period=weekly&size=small)](https://ranker.flisk.si/p/microsoft-generative-ai-for-beginners) |
+| [microsoft/Web-Dev-For-Beginners](https://github.com/microsoft/Web-Dev-For-Beginners) | A 12-week course to start making websites. | [![Rank](https://ranker.flisk.si/badge/microsoft-web-dev-for-beginners.svg?period=weekly&size=small)](https://ranker.flisk.si/p/microsoft-web-dev-for-beginners) |
+| [ossu/computer-science](https://github.com/ossu/computer-science) | A free path through a whole computer science degree. | [![Rank](https://ranker.flisk.si/badge/ossu-computer-science.svg?period=weekly&size=small)](https://ranker.flisk.si/p/ossu-computer-science) |
+| [public-apis/public-apis](https://github.com/public-apis/public-apis) | Free APIs that you can use in your own project. | [![Rank](https://ranker.flisk.si/badge/public-apis-public-apis.svg?period=weekly&size=small)](https://ranker.flisk.si/p/public-apis-public-apis) |
+| [TheAlgorithms/Python](https://github.com/TheAlgorithms/Python) | Well-known algorithms, each one written in Python. | [![Rank](https://ranker.flisk.si/badge/thealgorithms-python.svg?period=weekly&size=small)](https://ranker.flisk.si/p/thealgorithms-python) |
+
+## Add your repo
+
+Both ways are free, and both put your repo in the same ranking.
+
+| | With a pull request | On the website |
+| --- | --- | --- |
+| **How** | [Add one line to this page](https://github.com/flisk-sh/awesome-github-repos/edit/main/README.md) | [Paste one link](https://ranker.flisk.si/submit) |
+| **You get** | A place on this list, and a rank | A rank |
+| **When** | After a person has looked at it | At once |
+
+Copy this line to your topic, in A to Z order, and put your own repo in it:
 
 ```md
-[![Flisk Ranker](https://ranker.flisk.si/badge/<slug>.svg)](https://ranker.flisk.si/p/<slug>)
+| [owner/name](https://github.com/owner/name) | What a person can do with it, in one sentence. | [![Rank](https://ranker.flisk.si/badge/owner-name.svg?period=weekly&size=small)](https://ranker.flisk.si/p/owner-name) |
 ```
 
-Options: `?period=daily|weekly|monthly|yearly` (case-insensitive, default: `daily`; the badge falls back to `daily` for any other value), `?size=small`, `?scope=language` (rank among products in the same language, "#1 in Starlark today").
+In the badge, `owner/name` is written `owner-name`, in small letters. A check reads your line and gives you the right one if something is wrong. [CONTRIBUTING.md](CONTRIBUTING.md) says what we accept.
 
-## Logos and seeding
+## The badge
 
-Each product shows its GitHub owner's avatar (letter tile if it fails to load). The `seed-trendshift` workflow runs hourly and submits every repo listed on trendshift.io: daily, live mentions, weekly, monthly, yearly and GitHub trending (`bun scripts/trendshift.mjs`); repos already listed are skipped. Sponsor ads are not repos and are never submitted. The job fails when the daily page yields fewer than 10 repos, which means Trendshift changed its markup. It also runs `scripts/languages.mjs`, which adds the top repos in unusual languages (Starlark, Lobster, Zig, Gleam, ...) plus `aaif-goose/goose`, one slice of the language list per hour. Then `scripts/tools.mjs` submits up to 40 of the repos in Flisk's catalogs that are not tracked yet: [skills and tools](https://github.com/flisk-sh/awesome-claude-skills), [apps](https://github.com/flisk-sh/awesome-claude-apps), [agents](https://github.com/flisk-sh/awesome-claude-agents) and [MCP servers](https://github.com/flisk-sh/awesome-mcp-servers) ([ADR 0008](docs/adr/0008-ranker-follows-the-catalogs.md)).
+It shows the rank of a repo by the stars it gained this week, and it updates by itself. You can put yours in your own README: [get your badge](https://ranker.flisk.si/badges).
 
-## Star history of new repos
+## See more
 
-A listed repo has one snapshot a day from the day it is found, so without more its first days would count only the stars after it was found, not the ones that made it trend. `scripts/history.mjs` (the last step of `seed-trendshift`) fixes that: for each repo with `products.history = 0` (newest first, at most 20 and 400 GitHub calls a run) it reads GitHub's stargazer times, finds the star count at the end of each of the last 7 days with a binary search over the stargazer pages (about 10 reads a boundary even for a very large repo), and posts them to `POST /api/ingest-history`. That endpoint takes only past days (never today), only for a product still at `history = 0`, replaces the fake baseline the first hourly snapshot wrote, marks the product done and rebuilds the catalog from all days (a normal rebuild rereads only the last three). A repo GitHub will not read (404, blocked, or a very large repo hitting its page limit) is marked done with no days, so it is not retried every hour; a rate limit stops the run and the next one goes on. `GET /api/history-todo?limit=` lists what is waiting. Both endpoints need `INGEST_KEY`. The Actions workflow token reads only its own repository's stargazers (403 for any other repo), so the step uses the `STARGAZERS_TOKEN` secret when it is set: a token that can read public repositories (a fine-grained token with no permissions is enough). A 403 that is not a rate limit or a blocked repo stops the run, marks nothing done and fails the job.
+- [What is rising today](https://ranker.flisk.si), from all the repos that Ranker follows
+- Lists for Claude: [skills](https://github.com/flisk-sh/awesome-claude-skills), [apps](https://github.com/flisk-sh/awesome-claude-apps), [agents](https://github.com/flisk-sh/awesome-claude-agents) and [MCP servers](https://github.com/flisk-sh/awesome-mcp-servers)
+- This repo also holds the code of Ranker: [how it works](docs/HOW_IT_WORKS.md)
 
-## Develop
-
-```bash
-bun test
-bun scripts/dev.mjs   # http://localhost:8820, sample data, fake GitHub
-```
-
-## Deploy
-
-Cloudflare Worker with D1. Every push to `main` deploys it, after `bun test` passes ([`deploy.yml`](.github/workflows/deploy.yml)). Its token comes from [flisk-sh/secrets](https://github.com/flisk-sh/secrets/blob/main/AGENTS.md); nobody pastes it by hand.
-
-Migrations are not automatic. Each file in `migrations/` runs once on an existing database, before the deploy that uses it (`2026-12-05-history.sql` adds `products.history`; repos listed before 2026-12-05 UTC keep the history they have):
-
-```bash
-bunx wrangler@4 d1 execute flisk-ranker --remote --file migrations/<file>.sql
-```
-
-Then add the file name to [`migrations/applied.txt`](migrations/applied.txt), in the same pull request as the migration. While a migration is missing from that list, the deploy run fails and the old version stays live. The list is not checked against the database, so add a name only after the command succeeds.
-
-For a new setup, create the database, put its id in `wrangler.toml` and apply `schema.sql` before the first deploy.
-
-The hourly cron snapshots at most 40 products per run (Workers Free allows 50 outside calls).
-To stay inside the free plan's 5M D1 rows a day, the catalog (products, 3 months of daily snapshots, mentions) is built at most once per 45 minutes and served from the isolate memo and the colo's Cache API in between, so page views and badges cost 0 D1 reads; a submit drops both caches. Product and compare pages read only the `facts` rows for the products they show.
-Set `GITHUB_TOKEN` as a secret for a higher GitHub rate limit.
-
-## Routes
-
-`/`, `/p/:slug`, `/submit`, `/badges`, `POST /api/submit`, `POST /api/verify/:slug`, `/api/trending?period=daily|weekly|monthly|yearly`, `/badge/:slug.svg`, `/health`, `/llms.txt`, `/api/repos` (every tracked repo as `{slug, repo}`, open to any origin so Cilytics can suggest repos to scan).
-
-The home page renders the first 50 ranked products. The next-page link loads ranks 51–100 and works without JavaScript. Filters and search still query the whole catalog.
-
-`/?skills=1` narrows the home list to skill repos: a repo whose name has a `skill`/`skills` word (`anthropics/skills`, `addyosmani/agent-skills`) or whose GitHub topics include `skills`, `agent-skills`, `claude-skills`, `claude-code-skills`, `ai-skills` or `antigravity-skills`. `/api/search` honours the same filter as `k=1`.
-
-The calls for others are described in `public/openapi.json`, served at `/openapi.json`; `test/openapi.test.js` compares it with the routes and their answers.
-
-`GET /api/v1/stars?repo=<GitHub repo URL>` answers `{"stars": <whole number>}`, the latest snapshot of a tracked GitHub repo, `404 {"error"}` when Ranker does not track it (website-only products never match), and `400 {"error"}` when `repo` is not a GitHub repo URL. Open to any origin, cached five minutes; Voto reads it once per launch day.
-
-`GET /api/v1/seed?limit=<1-50, default 20>&cursor=<c>` answers `{"items":[{"name","tagline","website_url","logo_url","category"}],"next_cursor":<string or null>}`: the website-only products (`site/<host>`), ordered by slug. Pass `next_cursor` back as `cursor` for the next page; it is `null` on the last page. `tagline` and `category` (the first topic) are `null` when Ranker has none, and `logo_url` is always `null` (Ranker stores no logo). A bad `limit` or `cursor` is `400 {"error"}`. Open to any origin, cached five minutes; Voto imports these as unclaimed listings.
-`GET /api/trending` uses `daily` when `period` (or the legacy `type`) is missing, answers `400 {"error":"period must be daily, weekly, monthly or yearly"}` for an unknown value, and repeats the `period` it ranked by on every row.
+[MIT](LICENSE)

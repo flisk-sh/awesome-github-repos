@@ -45,6 +45,6 @@ GEL found nothing here in the code it can read.
 
 ## Contact
 
-Questions or a request to remove your data: open an issue at https://github.com/flisk-sh/ranker/issues.
+Questions or a request to remove your data: open an issue at https://github.com/flisk-sh/awesome-github-repos/issues.
 
 Last generated: 2026-12-23

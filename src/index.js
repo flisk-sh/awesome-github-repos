@@ -415,7 +415,7 @@ export async function handle(req, env, deps = {}) {
     return json(r?.ok ? ((await r.json()).data || []) : { error: 'Hourly history did not answer.' }, r?.ok ? 200 : 502);
   }
   // The file itself is on the branch "catalog": GitHub serves it, and no database is read.
-  if (path === '/catalog.json') return new Response(null, { status: 302, headers: { location: 'https://raw.githubusercontent.com/flisk-sh/ranker/catalog/catalog.json', 'access-control-allow-origin': '*', 'cache-control': 'public, max-age=300' } });
+  if (path === '/catalog.json') return new Response(null, { status: 302, headers: { location: 'https://raw.githubusercontent.com/flisk-sh/awesome-github-repos/catalog/catalog.json', 'access-control-allow-origin': '*', 'cache-control': 'public, max-age=300' } });
   if (path === '/health') return json({ ok: true });
   // /compare?p=a,b links every pair of products to more pairs, so a crawler never reaches the end. The page itself stays open.
   if (path === '/robots.txt') return new Response('User-agent: *\nAllow: /\nDisallow: /compare?\nSitemap: https://ranker.flisk.si/sitemap.xml\n', { headers: { 'content-type': 'text/plain', 'cache-control': 'public, max-age=86400' } });
