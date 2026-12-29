@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { KINDS } from '../src/kinds.js';
-import { added, problemOf, readList, row, submit, TOPICS } from '../scripts/list.mjs';
+import { added, checkNew, PER_TOPIC, problemOf, readList, row, submit, TOPICS } from '../scripts/list.mjs';
 
 const README = readFileSync(new URL('../README.md', import.meta.url), 'utf8');
 const page = (rows) => TOPICS.map((t, i) => `## ${t}\n\n| Repo | What it does | This week |\n| --- | --- | --- |\n${(i ? [row(`z/${i}`, 'Works.')] : rows).join('\n')}\n`).join('\n') + '\n## Add your repo\n\n| any | other | table |\n';
@@ -36,16 +36,76 @@ test('a description cannot hold a link, HTML, code or a name to call', () => {
   for (const text of ['See [me](x).', 'See https://x.test.', '<img src=x>.', 'Run `x`.', 'By @someone.', 'A | b.']) expect(says([row('a/b', text)])).toContain('README.md line');
 });
 
-test('GitHub decides if a new repo can be added', async () => {
-  const ok = { full_name: 'a/b', fork: false, archived: false, license: { spdx_id: 'MIT' } };
-  const ask = (g, status = 200) => problemOf('a/b', { fetchFn: async () => Response.json(g, { status }) });
-  expect(await ask(ok)).toBe('');
-  expect(await ask({}, 404)).toContain('no public repo');
-  expect(await ask({ ...ok, full_name: 'c/d' })).toContain('c/d');
-  expect(await ask({ ...ok, fork: true })).toContain('fork');
-  expect(await ask({ ...ok, archived: true })).toContain('archived');
-  expect(await ask({ ...ok, license: null })).toContain('license');
+const NOW = Date.UTC(2026, 11, 29);
+const good = (full_name, more) => ({ full_name, fork: false, archived: false, license: { spdx_id: 'MIT' }, stargazers_count: 500, pushed_at: '2026-12-01T00:00:00Z', ...more });
+
+test('GitHub decides if a new repo can be on the list, and if Ranker still takes it', async () => {
+  const ask = (more, status = 200) => problemOf('a/b', { now: NOW, fetchFn: async () => Response.json(good('a/b', more), { status }) });
+  expect(await ask()).toEqual({ why: '', ranker: true });
+  for (const [more, words, status] of [[{}, 'no public repo', 404], [{ full_name: 'c/d' }, 'c/d'], [{ fork: true }, 'fork'], [{ archived: true }, 'archived']]) {
+    const got = await ask(more, status);
+    expect(got.why).toContain(words);
+    expect(got.ranker).toBe(false);
+  }
+  for (const [more, words] of [[{ license: null }, 'license'], [{ stargazers_count: 3 }, 'has 3 stars'], [{ pushed_at: '2026-05-01T00:00:00Z' }, '6 months']]) {
+    const got = await ask(more);
+    expect(got.why).toContain(words);
+    expect(got.ranker).toBe(true);
+  }
   await expect(ask({}, 403)).rejects.toThrow('403');
+});
+
+/** GitHub and Ranker. `stars` has the numbers of single repos, `refuse` the ones that Ranker does not take. */
+function world({ stars = {}, has = [], refuse = [] } = {}) {
+  const on = new Set(has), sent = [];
+  const fetchFn = async (url, init) => {
+    if (url.startsWith('https://api.github.com/repos/')) { const r = url.slice(29); return Response.json(good(r, { stargazers_count: stars[r] ?? 500 })); }
+    if (url.endsWith('/api/repos')) return Response.json([...on].map((repo) => ({ repo })));
+    if (url.includes('/api/v1/stars')) return new Response('{}', { status: on.has(new URL(new URL(url).searchParams.get('repo')).pathname.slice(1)) ? 200 : 404 });
+    const repo = JSON.parse(init.body).url.slice(19);
+    sent.push(repo);
+    if (!refuse.includes(repo)) on.add(repo);
+    return Response.json({});
+  };
+  return { sent, opts: { fetchFn, now: NOW, base: 'https://r.test', log: () => {} } };
+}
+
+test('a repo in a pull request is on Ranker at once, also when it is too small for the list', async () => {
+  const before = page([row('a/a', 'Works.')]);
+  const ok = world(), small = world({ stars: { 'b/b': 3 } }), md = page([row('a/a', 'Works.'), row('b/b', 'Works.')]);
+  expect(await checkNew(md, before, ok.opts)).toEqual([]);
+  expect(ok.sent).toEqual(['b/b']);
+  const bad = (await checkNew(md, before, small.opts)).join('\n');
+  expect(small.sent).toEqual(['b/b']);
+  expect(bad).toContain('has 3 stars');
+  expect(bad).toContain('https://ranker.flisk.si/p/b-b');
+});
+
+test('one pull request from outside adds one repo, and more are not sent to Ranker', async () => {
+  const w = world(), before = page([row('a/a', 'Works.')]), md = page([row('a/a', 'Works.'), row('b/b', 'Works.'), row('c/c', 'Works.')]);
+  expect((await checkNew(md, before, w.opts)).join()).toContain('one repo in each');
+  expect(w.sent).toEqual([]);
+  expect(await checkNew(md, before, { ...w.opts, member: true })).toEqual([]);
+});
+
+test('in a full topic the repo with the fewest stars makes room', async () => {
+  const rows = Array.from({ length: PER_TOPIC }, (_, i) => row(`a/r${String(i).padStart(2, '0')}`, 'Works.')), before = page(rows), md = page([...rows, row('b/b', 'Works.')]);
+  expect(await checkNew(before, before, world().opts)).toEqual([]);
+  expect((await checkNew(md, before, world({ stars: { 'a/r07': 120 } }).opts)).join()).toContain('Take out the line of a/r07');
+  expect((await checkNew(md, before, world({ stars: { 'b/b': 110 } }).opts)).join()).toContain('have more stars');
+  const swap = (out) => page([...rows.filter((r) => !r.includes(out)), row('b/b', 'Works.')]);
+  expect(await checkNew(swap('a/r07'), before, world({ stars: { 'a/r07': 120 } }).opts)).toEqual([]);
+  expect(await checkNew(swap('a/r07'), before, world({ stars: { 'a/r07': 120, 'b/b': 110 } }).opts)).toEqual([`"${TOPICS[0]}" is full, and the other ${PER_TOPIC} repos there have more stars than b/b`, 'put the line of a/r07 back', 'Good news: b/b is on Ranker already, with its rank and badge: https://ranker.flisk.si/p/b-b']);
+  const wrong = (await checkNew(swap('a/r08'), before, world({ stars: { 'a/r07': 120 } }).opts)).join();
+  expect(wrong).toContain('Take out the line of a/r07');
+  expect(wrong).toContain('put the line of a/r08 back');
+});
+
+test('when Ranker does not answer, the other problems are still said', async () => {
+  const w = world({ stars: { 'b/b': 3 } }), fetchFn = async (url, init) => { if (init?.method === 'POST') throw new Error('down'); return w.opts.fetchFn(url, init); };
+  const bad = (await checkNew(page([row('a/a', 'Works.'), row('b/b', 'Works.')]), page([row('a/a', 'Works.')]), { ...w.opts, fetchFn })).join();
+  expect(bad).toContain('has 3 stars');
+  expect(bad).toContain('could not be put on Ranker');
 });
 
 test('only the new repos are asked about, also when README.md had no list before', () => {
@@ -53,9 +113,10 @@ test('only the new repos are asked about, also when README.md had no list before
   expect(added(page([row('a/a', 'Works.')]), '# Old')).toHaveLength(TOPICS.length);
 });
 
-test('after the merge, the repos that Ranker does not have are submitted', async () => {
-  const sent = [];
-  const fetchFn = async (url, init) => (url.endsWith('/api/repos') ? Response.json([{ repo: 'A/one' }]) : (sent.push(JSON.parse(init.body).url), Response.json({})));
-  expect(await submit([{ repo: 'a/One' }, { repo: 'b/two' }], { fetchFn, base: 'https://r.test', log: () => {} })).toEqual({ missing: 1, sent: 1, failed: 0 });
-  expect(sent).toEqual(['https://github.com/b/two']);
+test('the whole list is on Ranker, or the job fails', async () => {
+  const list = [{ repo: 'a/one' }, { repo: 'b/two' }], w = world({ has: ['a/one'] });
+  expect(await submit(list, w.opts)).toEqual({ missing: 1, failed: [] });
+  expect(w.sent).toEqual(['b/two']);
+  // Ranker answered, but the repo is not there: for example another one has its address.
+  expect(await submit(list, world({ has: ['a/one'], refuse: ['b/two'] }).opts)).toEqual({ missing: 1, failed: ['b/two'] });
 });

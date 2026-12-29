@@ -6,7 +6,7 @@
 
 The ranks come from [Flisk Ranker](https://ranker.flisk.si), which counts new stars the same way for everyone.
 
-**[Add your repo with a pull request](https://github.com/flisk-sh/awesome-github-repos/edit/main/README.md)** · **[Add it on the website](https://ranker.flisk.si/submit)**
+**[Add your repo to Ranker](https://ranker.flisk.si/submit)**, any size · **[Add it to this page too](#add-your-repo)**, from 100 stars
 
 [AI agents](#ai-agents) · [AI models](#ai-models) · [Tools for programmers](#tools-for-programmers) · [Websites and design](#websites-and-design) · [Apps](#apps) · [Games and 3D](#games-and-3d) · [Security](#security) · [Learning](#learning)
 
@@ -103,6 +103,7 @@ The ranks come from [Flisk Ranker](https://ranker.flisk.si), which counts new st
 
 | Repo | What it does | This week |
 | --- | --- | --- |
+| [keepassxreboot/keepassxc](https://github.com/keepassxreboot/keepassxc) | Keeps your passwords in one locked file on your own computer. | [![Rank](https://ranker.flisk.si/badge/keepassxreboot-keepassxc.svg?period=weekly&size=small)](https://ranker.flisk.si/p/keepassxreboot-keepassxc) |
 | [NationalSecurityAgency/ghidra](https://github.com/NationalSecurityAgency/ghidra) | Take a program apart to see how it works. | [![Rank](https://ranker.flisk.si/badge/nationalsecurityagency-ghidra.svg?period=weekly&size=small)](https://ranker.flisk.si/p/nationalsecurityagency-ghidra) |
 | [NVIDIA/garak](https://github.com/NVIDIA/garak) | Tests an AI model for ways to trick it. | [![Rank](https://ranker.flisk.si/badge/nvidia-garak.svg?period=weekly&size=small)](https://ranker.flisk.si/p/nvidia-garak) |
 | [openbao/openbao](https://github.com/openbao/openbao) | Keeps passwords and keys in one safe place for your servers. | [![Rank](https://ranker.flisk.si/badge/openbao-openbao.svg?period=weekly&size=small)](https://ranker.flisk.si/p/openbao-openbao) |
@@ -126,13 +127,13 @@ The ranks come from [Flisk Ranker](https://ranker.flisk.si), which counts new st
 
 ## Add your repo
 
-Both ways are free, and both put your repo in the same ranking.
+Every repo gets a rank, a page and a badge on [Flisk Ranker](https://ranker.flisk.si). This page is a short list: up to 25 repos for each topic.
 
-| | With a pull request | On the website |
+| | On Ranker | On this page too |
 | --- | --- | --- |
-| **How** | [Add one line to this page](https://github.com/flisk-sh/awesome-github-repos/edit/main/README.md) | [Paste one link](https://ranker.flisk.si/submit) |
-| **You get** | A place on this list, and a rank | A rank |
-| **When** | After a person has looked at it | At once |
+| **For** | Every open repo, also with 3 stars | Repos with 100 stars or more and a commit in the last 6 months |
+| **How** | [Paste one link](https://ranker.flisk.si/submit) | [Add one line here with a pull request](https://github.com/flisk-sh/awesome-github-repos/edit/main/README.md) |
+| **When** | At once | On Ranker at once, and here after a person has looked at it |
 
 Copy this line to your topic, in A to Z order, and put your own repo in it:
 
