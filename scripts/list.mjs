@@ -69,15 +69,24 @@ export async function problemOf(repo, { now = Date.now(), ...ask } = {}) {
   return { why: '', ranker: true };
 }
 
-/** A full topic: which line has to go, or ''. */
-export async function fullTopic(entries, topic, fresh, ask) {
-  const there = entries.filter((e) => e.topic === topic);
-  if (there.length <= PER_TOPIC) return '';
-  const stars = await Promise.all(there.map(async (e) => ({ repo: e.repo, n: (await github(e.repo, ask))?.stargazers_count ?? 0 })));
-  const last = stars.sort((a, b) => a.n - b.n)[0];
-  return fresh.some((e) => e.repo === last.repo)
-    ? `"${topic}" is full, and the other ${PER_TOPIC} repos there have more stars`
-    : `"${topic}" is full with ${PER_TOPIC} repos. Take out the line of ${last.repo}, which has the fewest stars (${last.n})`;
+/** A topic with more repos than it has places, counted with the lines that this change takes out: what to do, or []. */
+export async function fullTopic(topic, now, old, fresh, ask) {
+  const key = (e) => slugOf(e.repo), keys = new Set(now.map(key)), own = new Set(fresh.map(key));
+  const all = [...old.filter((e) => !own.has(key(e))), ...fresh].filter((e) => e.topic === topic);
+  const gone = all.filter((e) => !keys.has(key(e)));
+  let out = null;
+  const bad = [];
+  if (all.length > PER_TOPIC) {
+    const stars = await Promise.all(all.map(async (e) => ({ e, n: (await github(e.repo, ask))?.stargazers_count ?? 0 })));
+    const last = stars.sort((a, b) => a.n - b.n)[0];
+    if (own.has(key(last.e))) bad.push(`"${topic}" is full, and the other ${PER_TOPIC} repos there have more stars than ${last.e.repo}`);
+    else {
+      out = last.e;
+      if (!gone.includes(out)) bad.push(`"${topic}" is full with ${PER_TOPIC} repos. Take out the line of ${out.repo}, which has the fewest stars (${last.n})`);
+    }
+  }
+  for (const e of gone) if (e !== out) bad.push(`put the line of ${e.repo} back`);
+  return bad;
 }
 
 export const added = (now, before) => {
@@ -91,10 +100,14 @@ export async function submit(entries, { fetchFn = fetch, base = process.env.RANK
   const missing = entries.filter((e) => !known.has(e.repo.toLowerCase())), failed = [];
   for (const { repo } of missing) {
     const url = `https://github.com/${repo}`;
-    const r = await fetchFn(`${base}/api/submit`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ url }) });
-    // Submit can answer with another repo that has the same address on Ranker, so we ask for this one by name.
-    const there = r.ok && (await fetchFn(`${base}/api/v1/stars?repo=${encodeURIComponent(url)}`)).ok;
-    log(`${repo}: ${there ? `is on Ranker now, ${base}/p/${slugOf(repo)}` : `is NOT on Ranker (submit answered ${r.status})`}`);
+    let there = false, answer = 'no answer';
+    try {
+      const r = await fetchFn(`${base}/api/submit`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ url }) });
+      answer = r.status;
+      // Submit can answer with another repo that has the same address on Ranker, so we ask for this one by name.
+      there = r.ok && (await fetchFn(`${base}/api/v1/stars?repo=${encodeURIComponent(url)}`)).ok;
+    } catch {} // the next repo may still get in, and this one is in `failed`
+    log(`${repo}: ${there ? `is on Ranker now, ${base}/p/${slugOf(repo)}` : `is NOT on Ranker (submit: ${answer})`}`);
     if (!there) failed.push(repo);
   }
   log(`${entries.length} repos, ${entries.length - missing.length} were on Ranker, ${missing.length - failed.length} added, ${failed.length} failed`);
@@ -111,14 +124,13 @@ export async function checkNew(md, before, { member = false, ...ask } = {}) {
     if (why) bad.push(`README.md line ${e.line}: ${e.repo}: ${why}`);
     if (ranker) wanted.push(e);
   }
+  for (const topic of new Set(fresh.map((e) => e.topic))) {
+    bad.push(...await fullTopic(topic, entries, readList(before).entries, fresh, ask));
+  }
   const { failed } = await submit(wanted, ask);
   for (const e of wanted) {
     if (failed.includes(e.repo)) bad.push(`${e.repo} could not be put on Ranker. Try https://ranker.flisk.si/submit, or run this check again tomorrow`);
     else if (bad.length) bad.push(`Good news: ${e.repo} is on Ranker already, with its rank and badge: https://ranker.flisk.si/p/${slugOf(e.repo)}`);
-  }
-  for (const topic of new Set(fresh.map((e) => e.topic))) {
-    const full = await fullTopic(entries, topic, fresh, ask);
-    if (full) bad.push(full);
   }
   return bad;
 }

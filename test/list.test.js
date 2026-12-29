@@ -93,6 +93,19 @@ test('in a full topic the repo with the fewest stars makes room', async () => {
   expect(await checkNew(before, before, world().opts)).toEqual([]);
   expect((await checkNew(md, before, world({ stars: { 'a/r07': 120 } }).opts)).join()).toContain('Take out the line of a/r07');
   expect((await checkNew(md, before, world({ stars: { 'b/b': 110 } }).opts)).join()).toContain('have more stars');
+  const swap = (out) => page([...rows.filter((r) => !r.includes(out)), row('b/b', 'Works.')]);
+  expect(await checkNew(swap('a/r07'), before, world({ stars: { 'a/r07': 120 } }).opts)).toEqual([]);
+  expect(await checkNew(swap('a/r07'), before, world({ stars: { 'a/r07': 120, 'b/b': 110 } }).opts)).toEqual([`"${TOPICS[0]}" is full, and the other ${PER_TOPIC} repos there have more stars than b/b`, 'put the line of a/r07 back', 'Good news: b/b is on Ranker already, with its rank and badge: https://ranker.flisk.si/p/b-b']);
+  const wrong = (await checkNew(swap('a/r08'), before, world({ stars: { 'a/r07': 120 } }).opts)).join();
+  expect(wrong).toContain('Take out the line of a/r07');
+  expect(wrong).toContain('put the line of a/r08 back');
+});
+
+test('when Ranker does not answer, the other problems are still said', async () => {
+  const w = world({ stars: { 'b/b': 3 } }), fetchFn = async (url, init) => { if (init?.method === 'POST') throw new Error('down'); return w.opts.fetchFn(url, init); };
+  const bad = (await checkNew(page([row('a/a', 'Works.'), row('b/b', 'Works.')]), page([row('a/a', 'Works.')]), { ...w.opts, fetchFn })).join();
+  expect(bad).toContain('has 3 stars');
+  expect(bad).toContain('could not be put on Ranker');
 });
 
 test('only the new repos are asked about, also when README.md had no list before', () => {
