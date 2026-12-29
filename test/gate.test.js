@@ -51,7 +51,7 @@ test('/catalog.json points at the branch, and /api/v1/seed leaves out what waits
   const call = (path) => handle(new Request('https://ranker.flisk.si' + path), { DB: db }, { now: () => NOW });
   const r = await call('/catalog.json');
   expect(r.status).toBe(302);
-  expect(r.headers.get('location')).toBe('https://raw.githubusercontent.com/flisk-sh/ranker/catalog/catalog.json');
+  expect(r.headers.get('location')).toBe('https://raw.githubusercontent.com/flisk-sh/awesome-github-repos/catalog/catalog.json');
   expect((await (await call('/api/v1/seed')).json()).items.map((x) => x.name)).toEqual(['a.com']);
 });
 
