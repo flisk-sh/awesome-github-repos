@@ -13,7 +13,7 @@ async function session() {
 const hooks = (html) => [...html.matchAll(/<span data-flisk-login(?: data-flisk-as="\d+")?>([^<]*)<\/span>/g)].map((m) => m[1]);
 
 test('userBox: login alone in the hook, text and link unchanged, escaped', () => {
-  expect(userBox('octo-cat')).toBe('<a class="sw" href="/login?switch=1">Switch account</a><a class="me" href="/logout" title="Sign out"><span data-flisk-login>octo-cat</span> &middot; signed in</a>');
+  expect(userBox('octo-cat')).toBe('<a class="sw" href="/auth/start?switch=1">Switch account</a><a class="me" href="/auth/signout" title="Sign out"><span data-flisk-login>octo-cat</span> &middot; signed in</a>');
   expect(userBox('<b>x')).toContain('<span data-flisk-login>&lt;b&gt;x</span>');
   expect(userBox(null)).not.toContain('data-flisk-login');
 });
@@ -33,7 +33,7 @@ test('signed out and forged cookie: no hook', async () => {
   for (const headers of [{}, { cookie: '__Host-flisk_ranker=evil.abc' }]) {
     const html = await (await handle(new Request(O + '/submit', { headers }), env)).text();
     expect(html).not.toContain('data-flisk-login');
-    expect(html).toContain('href="/login"');
+    expect(html).toContain('href="/auth/start"');
   }
 });
 

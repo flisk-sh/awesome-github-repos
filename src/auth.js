@@ -15,12 +15,13 @@ export const hasSession = (req) => /(?:^|;\s*)(?:__Host-)?flisk_ranker=/.test(re
 
 export async function authRoute(req, env, now) {
   const u = new URL(req.url), site = siteOf(env, req);
-  if (u.pathname === '/login') return auth.start(req, site, { next: '/submit' });
+  if (u.pathname === '/auth/start' || u.pathname === '/login') // /login is the old address
+    return auth.start(req, site, { next: '/submit' });
   if (u.pathname === '/auth/done') {
     const { user, next } = await auth.done(req, site, now);
     return user && env.SESSION_SECRET ? auth.finish(site, user, next, now) : new Response('Sign-in did not work. Go back and try again.', { status: 400 });
   }
-  if (u.pathname === '/logout') {
+  if (u.pathname === '/auth/signout' || u.pathname === '/logout') { // /logout is the old address
     // A page that was opened as one account does not sign out another that was switched to later (flisk-sh/connectors ADR 0133, rule 3).
     const as = u.searchParams.get('as'), who = as && await userOf(req, env, now);
     if (who && String(who.id) !== as) return redirect('/');
