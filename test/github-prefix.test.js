@@ -52,5 +52,5 @@ test('other paths behave as before', async () => {
   expect((await t.call('/p/acme-run')).headers.get('location')).toBe('/acme/run');
   expect((await t.call('/badge/acme-run.svg')).headers.get('content-type')).toContain('image/svg+xml');
   expect((await t.call('/badge/ghost.svg')).status).toBe(200);
-  for (const p of ['/', '/submit', '/badges', '/compare', '/live', '/health', '/api/repos', '/login']) expect([p, (await t.call(p)).status < 400 || p === '/login']).toEqual([p, true]);
+  for (const p of ['/', '/submit', '/badges', '/compare', '/live', '/health', '/api/repos', '/auth/start']) expect([p, (await t.call(p)).status < 400 || p === '/auth/start']).toEqual([p, true]);
 });

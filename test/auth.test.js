@@ -33,19 +33,19 @@ test('without its secret the site signs nobody in, and still opens', async () =>
 
 test('Switch account opens the picker, and the session of now stays until the other one is there', async () => {
   const env = newEnv(), { cookie } = await signIn(env);
-  expect(await (await get(env, '/', cookie)).text()).toContain('<a class="sw" href="/login?switch=1">Switch account</a>');
+  expect(await (await get(env, '/', cookie)).text()).toContain('<a class="sw" href="/auth/start?switch=1">Switch account</a>');
   expect(await (await get(env, '/')).text()).not.toContain('switch=1');
-  const res = await get(env, '/login?switch=1', cookie);
+  const res = await get(env, '/auth/start?switch=1', cookie);
   expect(new URL(res.headers.get('location')).searchParams.get('prompt')).toBe('select_account');
   expect(res.headers.getSetCookie().some((c) => c.startsWith('__Host-flisk_ranker='))).toBe(false);
 });
 
 test('Sign out in a tab from before the switch does not sign out the other account', async () => {
   const env = newEnv(), ada = await signIn(env, { login: 'ada', id: 1 }), ben = await signIn(env, { login: 'ben', id: 2 });
-  expect(await (await get(env, '/', ada.cookie)).text()).toContain('href="/logout?as=1" title="Sign out"><span data-flisk-login data-flisk-as="1">ada</span>'); // the page's own link and the org bar
-  expect((await get(env, '/logout?as=1', ben.cookie)).headers.get('set-cookie')).toBeNull();
-  expect((await get(env, '/logout?as=2', ben.cookie)).headers.get('set-cookie')).toContain('Max-Age=0');
-  expect((await get(env, '/logout', ben.cookie)).headers.get('set-cookie')).toContain('Max-Age=0');
+  expect(await (await get(env, '/', ada.cookie)).text()).toContain('href="/auth/signout?as=1" title="Sign out"><span data-flisk-login data-flisk-as="1">ada</span>'); // the page's own link and the org bar
+  expect((await get(env, '/auth/signout?as=1', ben.cookie)).headers.get('set-cookie')).toBeNull();
+  expect((await get(env, '/auth/signout?as=2', ben.cookie)).headers.get('set-cookie')).toContain('Max-Age=0');
+  expect((await get(env, '/auth/signout', ben.cookie)).headers.get('set-cookie')).toContain('Max-Age=0');
 });
 
 test('the shared page cache never keeps or gives a signed-in page', async () => {
