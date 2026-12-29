@@ -1,5 +1,8 @@
 import { describe, expect, test } from 'bun:test';
-import { PER_RUN, run, SOURCE } from '../scripts/tools.mjs';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { PER_RUN, readFolder, run, SOURCE } from '../scripts/tools.mjs';
 
 const fake = ({ entries, listed = [], status = () => 200 }) => {
   const sent = [];
@@ -15,10 +18,21 @@ const fake = ({ entries, listed = [], status = () => 200 }) => {
 const tool = (repo) => ({ kind: 'tool', repo });
 
 describe('Flisk Tools seeder', () => {
-  test('submits the unlisted repos of apps and tools, not of skills', async () => {
-    const f = fake({ entries: [tool('a/one'), tool('A/One'), tool('b/two'), { kind: 'skill', repo: 'c/skills' }, tool('not a repo'), { kind: 'app' }], listed: ['B/Two'] });
-    expect(await run({ ...f.opts, hour: 0 })).toEqual({ missing: 1, added: 1, failed: 0 });
-    expect(f.sent).toEqual(['A/One']);
+  test('submits each unlisted repo once', async () => {
+    const f = fake({ entries: [tool('a/one'), tool('A/One'), tool('b/two'), { kind: 'skill', repo: 'old/name', url: 'https://github.com/c/skills/blob/HEAD/a/SKILL.md' }, { kind: 'skill', repo: 'c/skills', url: 'https://github.com/c/skills/blob/HEAD/b/SKILL.md' }, tool('not a repo'), { kind: 'app' }], listed: ['B/Two'] });
+    expect(await run({ ...f.opts, hour: 0 })).toEqual({ missing: 2, added: 2, failed: 0 });
+    expect(f.sent).toEqual(['A/One', 'c/skills']);
+  });
+
+  test('takes the catalogs with one file for each entry too', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'catalog-'));
+    writeFileSync(join(dir, 'app.json'), JSON.stringify({ name: 'App', site: 'https://app.test', repo: 'd/app' }));
+    writeFileSync(join(dir, 'server.json'), JSON.stringify({ name: 'Server', site: 'https://github.com/e/server' }));
+    writeFileSync(join(dir, 'no-code.json'), JSON.stringify({ name: 'Closed', site: 'https://closed.test' }));
+    writeFileSync(join(dir, 'broken.json'), '{');
+    const f = fake({ entries: [tool('a/one')], listed: ['a/one'] });
+    await run({ ...f.opts, hour: 0, more: readFolder(dir) });
+    expect(f.sent.sort()).toEqual(['d/app', 'e/server']);
   });
 
   test('takes a few each hour and moves on, so failing repos do not hold up the rest', async () => {

@@ -22,8 +22,12 @@ jobs:
         if: ${{ !cancelled() }}
         env:
           GITHUB_TOKEN: ${{ github.token }}
-      # The repos Flisk Tools lists, a few each run, so their pages there get a weekly number too.
-      - run: bun scripts/tools.mjs
+      # The repos of Flisk's catalogs (skills, tools, apps, agents, MCP servers), a few each run, so they get a weekly number there (docs/adr/0008).
+      - run: |
+          for name in awesome-claude-apps awesome-claude-agents awesome-mcp-servers; do
+            git clone --quiet --depth 1 "https://github.com/flisk-sh/$name" "$RUNNER_TEMP/$name"
+          done
+          bun scripts/tools.mjs "$RUNNER_TEMP/awesome-claude-apps/docs/apps" "$RUNNER_TEMP/awesome-claude-agents/docs/agents" "$RUNNER_TEMP/awesome-mcp-servers/docs/servers"
         if: ${{ !cancelled() }}
       # Backfill the past days of repos listed since the last run, so they rank by what they really gained (needs the migration and the Worker that serves /api/history-todo).
       - run: bun scripts/history.mjs
