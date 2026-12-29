@@ -394,6 +394,20 @@ export async function handle(req, env, deps = {}) {
     r.headers.set('cache-control', 'public, max-age=300');
     return r;
   }
+  // The three alternatives a card shows on hover (docs/adr/0012).
+  if (path === '/api/rivals') {
+    const slug = u.searchParams.get('p') || '';
+    if (!/^[a-z0-9-]{1,200}$/.test(slug)) return json({ error: 'p must be a product slug.' }, 400);
+    const d = await load(env, today, deps.now()), all = ranked(d, 'daily', today);
+    // As on the product page: with a view the hourly job has worked them out already.
+    const view = d.ranks ? (await readView(env, ['rivals'], deps.now()))?.rivals : null;
+    const slugs = d.ranks ? (view && Object.hasOwn(view, slug) ? view[slug] : []) : competitors(all)(slug);
+    const rivals = slugs.map((s) => all.find((r) => r.slug === s)).filter(Boolean).slice(0, 3).map((r) => ({ slug: r.slug, name: r.name, url: page.pageOf(r), tagline: r.tagline || '', stars: r.stars }));
+    const res = json({ slug, rivals });
+    res.headers.set('access-control-allow-origin', '*');
+    res.headers.set('cache-control', 'public, max-age=300');
+    return res;
+  }
   if (path === '/api/search') {
     const sp = u.searchParams, qs = (sp.get('q') || '').trim().toLowerCase().slice(0, 60);
     const lang = sp.get('lang') || '', min = Number(sp.get('min')) || 0, cat = sp.get('cat') || '';

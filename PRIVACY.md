@@ -33,6 +33,8 @@ The code calls or loads these hosts:
 - flisk.si (a script: flisk.si/assets/bar.js, flisk.si/assets/footer.js)
 - trendshift.io
 
+A repository page asks GitHub for the README from your browser. GitHub passes a README's pictures through its own server; anything it does not pass through loads from the site its author chose, which then receives your IP address.
+
 The typeface, Flisk Sans, loads from GitHub (raw.githubusercontent.com, with its stylesheet from flisk.si), so GitHub receives your IP address.
 
 ## Signing in
