@@ -1,6 +1,7 @@
 name: list
-# The list in README.md (docs/adr/0009). Pull request: is every line right, and what does GitHub say about the new repos?
-# Main: submit the new ones to ranker.flisk.si, as the Submit button does. Once a day too, for the ones that did not go through.
+# The list in README.md (docs/adr/0009, docs/adr/0010). Pull request: is every line right, and what does GitHub say about a
+# new repo? It goes on ranker.flisk.si at once, as with the Submit button, also when it is too small for this page.
+# Main, and once a day: is every repo of the list on Ranker? Add what is missing, and go red when one does not get in.
 on:
   pull_request:
     paths: [README.md, scripts/list.mjs, .github/workflows/list.yml]
@@ -33,6 +34,7 @@ jobs:
           bun scripts/list.mjs --new "$RUNNER_TEMP/before.md"
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          AUTHOR: ${{ github.event.pull_request.author_association }}
 
   submit:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'

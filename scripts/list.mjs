@@ -1,7 +1,7 @@
 // The list in README.md (docs/adr/0009): one line for each repo, under a topic. People add a line with a pull request.
 //   bun scripts/list.mjs --check            is every line right?
-//   bun scripts/list.mjs --new <old file>   asks GitHub about the repos that are not in the old README
-//   bun scripts/list.mjs --submit           submits the repos that Ranker does not track yet, like the Submit button does
+//   bun scripts/list.mjs --new <old file>   asks GitHub about the repos that are not in the old README, and puts them on Ranker
+//   bun scripts/list.mjs --submit           puts the repos on Ranker that are not there yet, and fails when one does not get in
 import { readFileSync } from 'node:fs';
 import { slugOf } from '../src/github.js';
 import COPY from '../src/ethics-rules.json';
@@ -12,6 +12,8 @@ export const TOPICS = ['AI agents', 'AI models', 'Tools for programmers', 'Websi
 const REPO = /^[A-Za-z0-9][A-Za-z0-9-]{0,38}\/[A-Za-z0-9_.-]{1,100}$/;
 const ROW = /^\| \[([^\]]+)\]\(https:\/\/github\.com\/([^)\s]+)\) \| (.+) \| (\S+) \|$/;
 const TEXT_MAX = 130;
+// The README stays a short list. Ranker takes every repo (docs/adr/0010).
+export const PER_TOPIC = 25, MIN_STARS = 100, QUIET_MONTHS = 6;
 
 /** The live badge: the rank of this week, which links to the repo's page on Ranker. */
 export const badge = (repo) => `[![Rank](https://ranker.flisk.si/badge/${slugOf(repo)}.svg?period=weekly&size=small)](https://ranker.flisk.si/p/${slugOf(repo)})`;
@@ -47,17 +49,35 @@ export function readList(md) {
   return { entries, bad };
 }
 
-/** What GitHub says against a repo, or ''. */
-export async function problemOf(repo, { fetchFn = fetch, token = process.env.GITHUB_TOKEN } = {}) {
+const github = async (repo, { fetchFn = fetch, token = process.env.GITHUB_TOKEN } = {}) => {
   const r = await fetchFn(`https://api.github.com/repos/${repo}`, { headers: { accept: 'application/vnd.github+json', 'user-agent': 'flisk-ranker-ci', ...(token && { authorization: `Bearer ${token}` }) } });
-  if (r.status === 404) return 'there is no public repo at this address';
+  if (r.status === 404) return null;
   if (!r.ok) throw new Error(`GitHub answered ${r.status} for ${repo}. Run the check again`);
-  const g = await r.json();
-  if (g.full_name.toLowerCase() !== repo.toLowerCase()) return `it is called ${g.full_name} now`;
-  if (g.fork) return 'it is a fork. Add the original';
-  if (g.archived) return 'it is archived, so nobody looks after it';
-  if (!g.license) return 'GitHub finds no license in it. Add a LICENSE file to your repo';
-  return '';
+  return r.json();
+};
+
+/** {why, ranker}: what speaks against a place on the list, or '', and if Ranker still takes the repo. */
+export async function problemOf(repo, { now = Date.now(), ...ask } = {}) {
+  const g = await github(repo, ask), no = (why) => ({ why, ranker: false }), later = (why) => ({ why, ranker: true });
+  if (!g) return no('there is no public repo at this address');
+  if (g.full_name.toLowerCase() !== repo.toLowerCase()) return no(`it is called ${g.full_name} now`);
+  if (g.fork) return no('it is a fork. Add the original');
+  if (g.archived) return no('it is archived, so nobody looks after it');
+  if (!g.license) return later('GitHub finds no license in it. Add a LICENSE file to your repo');
+  if (g.stargazers_count < MIN_STARS) return later(`it has ${g.stargazers_count} stars, and this page starts at ${MIN_STARS}`);
+  if (now - Date.parse(g.pushed_at) > QUIET_MONTHS * 30.5 * 864e5) return later(`its last commit is more than ${QUIET_MONTHS} months old`);
+  return { why: '', ranker: true };
+}
+
+/** A full topic: which line has to go, or ''. */
+export async function fullTopic(entries, topic, fresh, ask) {
+  const there = entries.filter((e) => e.topic === topic);
+  if (there.length <= PER_TOPIC) return '';
+  const stars = await Promise.all(there.map(async (e) => ({ repo: e.repo, n: (await github(e.repo, ask))?.stargazers_count ?? 0 })));
+  const last = stars.sort((a, b) => a.n - b.n)[0];
+  return fresh.some((e) => e.repo === last.repo)
+    ? `"${topic}" is full, and the other ${PER_TOPIC} repos there have more stars`
+    : `"${topic}" is full with ${PER_TOPIC} repos. Take out the line of ${last.repo}, which has the fewest stars (${last.n})`;
 }
 
 export const added = (now, before) => {
@@ -65,31 +85,52 @@ export const added = (now, before) => {
   return readList(now).entries.filter((e) => !old.has(e.repo.toLowerCase()));
 };
 
+/** Puts repos on Ranker, as the Submit button does. `failed` are the ones that are not there after it. */
 export async function submit(entries, { fetchFn = fetch, base = process.env.RANKER || 'https://ranker.flisk.si', log = console.log } = {}) {
   const known = await listed(fetchFn, base);
-  const missing = entries.filter((e) => !known.has(e.repo.toLowerCase()));
-  let sent = 0, failed = 0;
+  const missing = entries.filter((e) => !known.has(e.repo.toLowerCase())), failed = [];
   for (const { repo } of missing) {
-    const r = await fetchFn(`${base}/api/submit`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ url: `https://github.com/${repo}` }) });
-    if (r.ok) sent++;
-    else { failed++; log(`${repo}: ${r.status}`); if (r.status === 429) break; }
+    const url = `https://github.com/${repo}`;
+    const r = await fetchFn(`${base}/api/submit`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ url }) });
+    // Submit can answer with another repo that has the same address on Ranker, so we ask for this one by name.
+    const there = r.ok && (await fetchFn(`${base}/api/v1/stars?repo=${encodeURIComponent(url)}`)).ok;
+    log(`${repo}: ${there ? `is on Ranker now, ${base}/p/${slugOf(repo)}` : `is NOT on Ranker (submit answered ${r.status})`}`);
+    if (!there) failed.push(repo);
   }
-  log(`${entries.length} repos on the list, ${missing.length} not on Ranker, ${sent} submitted, ${failed} failed`);
-  return { missing: missing.length, sent, failed };
+  log(`${entries.length} repos, ${entries.length - missing.length} were on Ranker, ${missing.length - failed.length} added, ${failed.length} failed`);
+  return { missing: missing.length, failed };
+}
+
+/** A pull request: everything to fix, after each new repo that can be on Ranker was put there. */
+export async function checkNew(md, before, { member = false, ...ask } = {}) {
+  const { entries, bad } = readList(md), fresh = added(md, before);
+  if (fresh.length > 1 && !member) return [...bad, `this adds ${fresh.length} repos. Please add one repo in each pull request`];
+  const wanted = [];
+  for (const e of fresh) {
+    const { why, ranker } = isBlocked({ repo: e.repo }, COPY) ? { why: '', ranker: false } : await problemOf(e.repo, ask);
+    if (why) bad.push(`README.md line ${e.line}: ${e.repo}: ${why}`);
+    if (ranker) wanted.push(e);
+  }
+  const { failed } = await submit(wanted, ask);
+  for (const e of wanted) {
+    if (failed.includes(e.repo)) bad.push(`${e.repo} could not be put on Ranker. Try https://ranker.flisk.si/submit, or run this check again tomorrow`);
+    else if (bad.length) bad.push(`Good news: ${e.repo} is on Ranker already, with its rank and badge: https://ranker.flisk.si/p/${slugOf(e.repo)}`);
+  }
+  for (const topic of new Set(fresh.map((e) => e.topic))) {
+    const full = await fullTopic(entries, topic, fresh, ask);
+    if (full) bad.push(full);
+  }
+  return bad;
 }
 
 if (import.meta.main) {
   const [mode, file] = process.argv.slice(2), md = readFileSync(new URL('../README.md', import.meta.url), 'utf8');
-  const { entries, bad } = readList(md);
-  if (mode === '--submit') process.exitCode = (await submit(entries)).failed ? 1 : 0;
+  if (mode === '--submit') process.exitCode = (await submit(readList(md).entries)).failed.length ? 1 : 0;
   else {
-    if (mode === '--new') for (const e of added(md, readFileSync(file, 'utf8'))) {
-      const why = await problemOf(e.repo);
-      if (why) bad.push(`README.md line ${e.line}: ${e.repo}: ${why}`);
-    }
+    const bad = mode === '--new' ? await checkNew(md, readFileSync(file, 'utf8'), { member: ['OWNER', 'MEMBER', 'COLLABORATOR'].includes(process.env.AUTHOR) }) : readList(md).bad;
     // Words from a pull request go in the log: no line of theirs may look like a command to GitHub Actions.
     for (const b of bad) console.error(`- ${b.replace(/[\r\n]+/g, ' ')}`);
-    console.log(bad.length ? `${bad.length} to fix` : `${entries.length} repos, all written correctly`);
+    console.log(bad.length ? 'Please read the lines above' : 'The list is written correctly');
     process.exitCode = bad.length ? 1 : 0;
   }
 }
