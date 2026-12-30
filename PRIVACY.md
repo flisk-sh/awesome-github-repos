@@ -16,6 +16,10 @@ The database holds these tables and fields:
 - `snapshots`: day, forks, slug, stars
 - `views`: at, data, name, part
 
+## The microphone
+
+Press the microphone and talk, and your words are typed into the box. Nothing is sent by itself. A small frame of inference.flisk.si listens, only after you press it. It writes the words in your browser where it can, and then your voice stays on your device; the mic says so. Where it cannot, or while the model still loads, the sound goes to Flisk, which writes it down and does not keep it. Ranker never gets the sound.
+
 ## Cookies
 
 The app sets these cookies:

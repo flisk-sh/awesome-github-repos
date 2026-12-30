@@ -20,5 +20,6 @@ for (const [name, g] of Object.entries(gains)) {
 const github = fakeGithub(repos);
 const deps = { fetch: async (u, init) => (String(u) === ADS_URL ? Response.json({ cards: [sample] }) : github(u, init)) };
 const port = Number(process.env.PORT) || 8820;
-Bun.serve({ port, fetch: (req) => handle(req, env, deps) });
+// Cloudflare answers the files in public/ itself; the home page needs this one.
+Bun.serve({ port, fetch: (req) => new URL(req.url).pathname === '/voice-mic.js' ? new Response(Bun.file(new URL('../public/voice-mic.js', import.meta.url))) : handle(req, env, deps) });
 console.log(`ranker dev on http://localhost:${port}`);
