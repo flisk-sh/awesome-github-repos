@@ -3,7 +3,7 @@ import { partnerCard } from './ads.js';
 import { parseRepo, repoFromPath, resolveLink, slugOf, fetchRepo, hasBadge, fetchFacts, isSite, siteOf, fetchSite, hasSiteBadge } from './github.js';
 import { kindOf } from './kinds.js';
 import { trending, earned, withoutAwesome, isSkill, PERIODS, dayOf } from './score.js';
-import { rowsOf, sparkSnaps } from './view.js';
+import { rowsOf, rankOf, sparkSnaps } from './view.js';
 import { competitors } from './rivals.js';
 import { isBlocked, readRules, reviewWord, withoutBlocked, withoutBlockedNow } from './gate.js';
 import { lookup, lookupRow } from './lookup.js';
@@ -70,15 +70,23 @@ async function readView(env, names, now) {
       if (!parts.length || now - parts[0].at > VIEW_MAX) return null;
       out[name] = JSON.parse(parts.map((r) => r.data).join(''));
     }
+    out.at = Math.min(...rows.map((r) => r.at));
     return out;
   } catch { return null; } // no views table yet, or a half-written view
 }
+// Parsing the view is most of a request's CPU, and the hourly job writes it only every few hours. So the copy in memory is kept
+// for as long as the saved one has the same time, and after ten minutes only that time is asked for again.
+const savedAt = async (env) => {
+  try { return (await env.DB.prepare("SELECT MIN(at) AS at FROM views WHERE name IN ('core', 'extra')").first())?.at ?? null; }
+  catch { return null; }
+};
 async function loadView(env, now) {
   const hit = views.get(env.DB);
   if (hit && now - hit.t < TTL) return hit.v;
+  if (hit?.v && now - hit.at <= VIEW_MAX && await savedAt(env) === hit.at) { hit.t = now; return hit.v; }
   const got = await readView(env, ['core', 'extra'], now);
   const v = got && { ...got.core, ...got.extra };
-  views.set(env.DB, { t: now, v });
+  views.set(env.DB, { t: now, at: got?.at, v });
   return v;
 }
 const load = async (env, today, now) => withoutBlockedNow(await loadAll(env, today, now));
@@ -161,7 +169,7 @@ const ranked = (d, period, today) => {
 // Yesterday's rank and the rank among products that share this one's first topic, this month.
 async function rankExtras(d, p, today, ranks) {
   const y = dayOf(Date.parse(today + 'T00:00:00Z') - 864e5);
-  const prev = (d.ranks ? rowsOf(d, 'prev') : trending(d.products, d.snaps.filter((s) => s.day <= y), 'daily', y)).find((r) => r.slug === p.slug)?.rank;
+  const prev = d.ranks ? rankOf(d, 'prev', p.slug) : trending(d.products, d.snaps.filter((s) => s.day <= y), 'daily', y).find((r) => r.slug === p.slug)?.rank;
   const topic = String(p.topics || '').split(',').filter(Boolean)[0];
   let cat;
   if (topic) {
@@ -517,7 +525,7 @@ export async function handle(req, env, deps = {}) {
     const won = d.ranks ? (await readView(env, ['won'], deps.now()))?.won[p.slug] || [] : earned(p, d.products, d.snaps, today);
     // With a view the hourly job has worked the competitors out; matching the whole catalog here would cost too much CPU.
     const rivals = d.ranks ? (await readView(env, ['rivals'], deps.now()))?.rivals[p.slug] || [] : competitors(ranked(d, 'daily', today))(p.slug);
-    return html(page.product(p, ranked(d, 'daily', today).find((r) => r.slug === p.slug), origin, snaps, ranked(d, 'daily', today), await rankExtras(d, p, today, Object.fromEntries(Object.keys(PERIODS).map((k) => [k, ranked(d, k, today).find((r) => r.slug === p.slug)?.rank]))), d.mentions.filter((m) => m.slug === p.slug), facts[p.slug], won, rivals));
+    return html(page.product(p, ranked(d, 'daily', today).find((r) => r.slug === p.slug), origin, snaps, ranked(d, 'daily', today), await rankExtras(d, p, today, Object.fromEntries(Object.keys(PERIODS).map((k) => [k, d.ranks ? rankOf(d, k, p.slug) : ranked(d, k, today).find((r) => r.slug === p.slug)?.rank]))), d.mentions.filter((m) => m.slug === p.slug), facts[p.slug], won, rivals));
   }
 
   if (path === '/compare') {
