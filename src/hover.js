@@ -4,7 +4,7 @@
 export const HOVER_JS = `(function(){if(!window.matchMedia||!matchMedia('(hover:hover)').matches)return;var got={},box=null,on=null,T,H;
 function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
 function hide(){clearTimeout(T);clearTimeout(H);on=null;if(box){box.remove();box=null}}
-function later(){clearTimeout(T);clearTimeout(H);H=setTimeout(hide,200)}
+function later(){if(!box){hide();return}clearTimeout(H);H=setTimeout(hide,200)}
 function ask(s){return got[s]||(got[s]=fetch('/api/rivals?p='+encodeURIComponent(s)).then(function(r){if(!r.ok)throw 0;return r.json()}).catch(function(){delete got[s];return {rivals:[]}}))}
 function show(at){var s=at.getAttribute('data-riv');ask(s).then(function(d){if(on!==at||!at.isConnected||!d.rivals.length)return;if(box)box.remove();
 box=el('div');box.id='rivpop';box.setAttribute('role','group');var t=(document.querySelector('meta[name=alt-label]')||{}).content||'ALTERNATIVES';box.setAttribute('aria-label',t);box.appendChild(el('div','lbl',t));
