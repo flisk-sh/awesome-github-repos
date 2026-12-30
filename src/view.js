@@ -46,5 +46,20 @@ export function rowsOf(view, period) {
   return rows;
 }
 
+// The rank `rowsOf` would give one product, without building every row: a product page asks for it for each period.
+const slugsOf = new WeakMap();
+export function rankOf(view, period, slug) {
+  let listed = slugsOf.get(view.products);
+  if (!listed) slugsOf.set(view.products, (listed = new Set(view.products.map((p) => p.slug))));
+  let rank = 0;
+  for (const [s] of view.ranks[period] || []) {
+    if (!listed.has(s)) continue;
+    rank++;
+    if (s === slug) return rank;
+  }
+  const i = (view.added || []).findIndex((r) => r.slug === slug);
+  return i < 0 ? undefined : rank + i + 1;
+}
+
 // Snapshot-shaped points for the row sparklines.
 export const sparkSnaps = (view, rows) => rows.flatMap((r) => (view.spark[r.slug] || []).map((stars, i) => ({ slug: r.slug, day: String(i).padStart(2, '0'), stars })));
