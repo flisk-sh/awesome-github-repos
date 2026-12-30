@@ -17,6 +17,85 @@
   ],
   "security": [],
   "paths": {
+    "/api/rivals": {
+      "get": {
+        "operationId": "listAlternatives",
+        "summary": "Up to three alternatives of one product",
+        "parameters": [
+          {
+            "name": "p",
+            "in": "query",
+            "required": true,
+            "description": "The product's slug: its `owner/repo` in lower case with `-` for other characters.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The most alike first. Empty when Ranker knows none.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "slug",
+                    "rivals"
+                  ],
+                  "properties": {
+                    "slug": {
+                      "type": "string"
+                    },
+                    "rivals": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "slug",
+                          "name",
+                          "url",
+                          "tagline",
+                          "stars"
+                        ],
+                        "properties": {
+                          "slug": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "url": {
+                            "type": "string",
+                            "description": "The product's page on this server."
+                          },
+                          "tagline": {
+                            "type": "string"
+                          },
+                          "stars": {
+                            "type": "integer"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`p` is missing or not a slug.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/trending": {
       "get": {
         "operationId": "listTrending",

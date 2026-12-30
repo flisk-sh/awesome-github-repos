@@ -40,6 +40,8 @@ test('every answer is described', async () => {
   expect((await get('/api/trending?period=weekly')).length).toBeGreaterThan(1);
   await get('/api/trending?period=never', 400);
   expect((await get('/api/lookup?q=o-a')).matches).toHaveLength(1);
+  expect((await get('/api/rivals?p=o-a')).rivals).toEqual([]);
+  await get('/api/rivals', 400);
   expect((await get('/api/repos')).some((p) => p.kind)).toBe(true);
   expect(await get('/api/v1/stars?repo=https://github.com/o/a')).toEqual({ stars: 9 });
   await get('/api/v1/stars?repo=x', 400);
