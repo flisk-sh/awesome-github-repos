@@ -7,7 +7,7 @@ const BASELINE = {
   "x-frame-options": "SAMEORIGIN",
   "strict-transport-security": "max-age=31536000; includeSubDomains",
   "referrer-policy": "strict-origin-when-cross-origin",
-  "permissions-policy": "camera=(), microphone=(), geolocation=()",
+  "permissions-policy": 'camera=(), microphone=(self "https://inference.flisk.si"), geolocation=()',
 };
 
 export function withSecurityHeaders(response) {
