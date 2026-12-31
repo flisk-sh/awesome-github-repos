@@ -53,11 +53,10 @@ export async function games(deps = {}) {
       sites.set(host, { title: name, about: rest.join(', '), url: h.url, by: host, points: h.points, comments, discuss: `https://news.ycombinator.com/item?id=${h.objectID}`, published: h.created_at, heat });
     }
   }
-  const all = [...sites.values()].sort((a, b) => b.heat - a.heat);
-  const items = all.slice(0, 48);
-  const more = all.slice(48).sort((a, b) => String(b.published).localeCompare(String(a.published))).slice(0, 48);
-  const shownOn = async (list) => (await pictured(list, deps)).map(({ heat, ...x }) => x);
-  const out = { items: await shownOn(items), more: await shownOn(more) };
+  // A game opens on a page of games.flisk.si, so only one that may be shown inside it is listed.
+  const all = (await pictured([...sites.values()].sort((a, b) => b.heat - a.heat), deps, true)).map(({ heat, ...x }) => x);
+  const newest = (a, b) => String(b.published).localeCompare(String(a.published));
+  const out = { items: all.slice(0, 48), more: all.slice(48).sort(newest).slice(0, 48) };
   // A search that answers with next to nothing must not replace a full list.
   if (out.items.length < (deps.least ?? 20)) throw new Error(`only ${out.items.length} browser games were found`);
   return out;
@@ -158,9 +157,17 @@ export async function skeeted(deps = {}) {
   return [...found.values()];
 }
 
-/** The site's own share picture, or '' when it has none. Null when the page is gone. */
-async function picture(url, { fetch: f = fetch } = {}) {
+/** Whether an answer lets games.flisk.si show the page inside its own. */
+export function framable(headers) {
+  if (headers.get('x-frame-options')) return false;
+  const rules = /frame-ancestors([^;,]*)/i.exec(headers.get('content-security-policy') || '');
+  return !rules || rules[1].trim().split(/\s+/).some((s) => s === '*' || s === 'https:');
+}
+
+/** The site's own share picture, or '' when it has none. Null when the page is gone, or cannot be framed and has to be. */
+async function picture(url, { fetch: f = fetch } = {}, framed = false) {
   const res = await f(url, { headers: UA, signal: AbortSignal.timeout(8000) }).catch(() => null);
+  if (framed && !(res?.ok && framable(res.headers))) return null;
   if (!res) return '';
   if (res.status === 404 || res.status === 410) return null;
   const head = res.ok ? (await res.text().catch(() => '')).slice(0, 200000) : '';
@@ -170,8 +177,8 @@ async function picture(url, { fetch: f = fetch } = {}) {
 }
 
 /** Each row with its site's share picture; a row whose page is gone is left out. */
-async function pictured(list, deps) {
-  return (await Promise.all(list.map(async (s) => { const image = await picture(s.url, deps); return image === null ? null : { ...s, image: image || s.image || '' }; }))).filter(Boolean);
+async function pictured(list, deps, framed) {
+  return (await Promise.all(list.map(async (s) => { const image = await picture(s.url, deps, framed); return image === null ? null : { ...s, image: image || s.image || '' }; }))).filter(Boolean);
 }
 
 /** Websites: `items` say a model made them (Claude Opus first), `more` are the very highly voted ones. Newest first. */
