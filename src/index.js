@@ -9,6 +9,7 @@ import { isBlocked, readRules, reviewWord, withoutBlocked, withoutBlockedNow } f
 import { lookup, lookupRow } from './lookup.js';
 import { badgeSvg } from './badge.js';
 import * as page from './page.js';
+import { MEDIA, clean, readMedia } from './media.js';
 import { authRoute, hasSession, userOf } from './auth.js';
 import { fetchTrendshift } from './trendshift.js';
 import { refreshMentions, pulse, phrasesOf } from './mentions.js';
@@ -303,6 +304,11 @@ export async function handle(req, env, deps = {}) {
     return got ? open(got.trends) : open({ error: 'Not worked out yet. Try again in an hour.' }, 503);
   }
   if (path === '/api/v1/seed') return seedPage(env, u.searchParams);
+  // Trending games and videos, as the daily job left them (docs/adr/0014).
+  if (path === '/api/v1/games' || path === '/api/v1/videos') {
+    const got = await readMedia(env, path.slice(8), deps.now());
+    return got ? open(got) : open({ error: 'Not scanned yet. Try again tomorrow.' }, 503);
+  }
   if (req.method === 'POST' && path === '/api/ingest') {
     const key = env.INGEST_KEY;
     if (!key || req.headers.get('authorization') !== `Bearer ${key}`) return json({ error: 'No.' }, 401);
@@ -377,8 +383,16 @@ export async function handle(req, env, deps = {}) {
     if (!key || req.headers.get('authorization') !== `Bearer ${key}`) return json({ error: 'No.' }, 401);
     if (path === '/api/view') {
       const name = u.searchParams.get('name');
-      if (req.method !== 'POST' || !['core', 'extra', 'won', 'rivals', 'trends', 'lines'].includes(name)) return json({ error: 'POST with name=core, extra, won, rivals, trends or lines.' }, 400);
-      const text = await req.text(), put = env.DB.prepare('INSERT INTO views (name, part, at, data) VALUES (?,?,?,?)'), parts = [];
+      if (req.method !== 'POST' || !['core', 'extra', 'won', 'rivals', 'trends', 'lines', ...MEDIA].includes(name)) return json({ error: 'POST with name=core, extra, won, rivals, trends, lines, games or videos.' }, 400);
+      let text = await req.text();
+      // Games and videos are other people's words and addresses, so they are cleaned before they are kept.
+      if (MEDIA.includes(name)) {
+        let body = null;
+        try { body = clean(JSON.parse(text)); } catch {}
+        if (!body) return json({ error: 'Nothing usable in it.' }, 400);
+        text = JSON.stringify(body);
+      }
+      const put = env.DB.prepare('INSERT INTO views (name, part, at, data) VALUES (?,?,?,?)'), parts = [];
       for (let i = 0; i < text.length; i += PART) parts.push(put.bind(name, parts.length, deps.now(), text.slice(i, i + PART)));
       if (!parts.length) return json({ error: 'Empty.' }, 400);
       await env.DB.batch([env.DB.prepare('DELETE FROM views WHERE name = ?').bind(name), ...parts]);
@@ -454,7 +468,7 @@ export async function handle(req, env, deps = {}) {
   if (path === '/og.png') return new Response(OG_PNG, { headers: { 'content-type': 'image/png', 'cache-control': 'public, max-age=31536000, immutable' } });
   if (path === '/apple-touch-icon.png') return new Response(appleTouchIcon, { headers: { 'content-type': 'image/png', 'cache-control': 'public, max-age=31536000, immutable' } });
   if (path === '/favicon.ico') return new Response(null, { status: 308, headers: { location: '/icon.svg', 'cache-control': 'public, max-age=86400' } });
-  if (path === '/llms.txt') return new Response('# Flisk Ranker\n\n> Products ranked by stars gained on GitHub, with live README badges. Free, without a key.\n\n## API\n\n- [Description of the API](https://ranker.flisk.si/openapi.json): OpenAPI 3.1, every call with its answers\n- [What rises today](https://ranker.flisk.si/api/trending?period=daily)\n- Badge: https://ranker.flisk.si/badge/<slug>.svg?period=daily|weekly|monthly|yearly&size=large|small\n', { headers: { 'content-type': 'text/plain' } });
+  if (path === '/llms.txt') return new Response('# Flisk Ranker\n\n> Products ranked by stars gained on GitHub, with live README badges. Free, without a key.\n\n## API\n\n- [Description of the API](https://ranker.flisk.si/openapi.json): OpenAPI 3.1, every call with its answers\n- [What rises today](https://ranker.flisk.si/api/trending?period=daily)\n- [Trending games](https://ranker.flisk.si/api/v1/games)\n- [Trending videos](https://ranker.flisk.si/api/v1/videos)\n- Badge: https://ranker.flisk.si/badge/<slug>.svg?period=daily|weekly|monthly|yearly&size=large|small\n', { headers: { 'content-type': 'text/plain' } });
 
   if (req.method === 'POST' && path === '/api/submit') return submitProduct(req, env, deps);
 

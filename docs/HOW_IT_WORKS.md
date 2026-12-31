@@ -34,6 +34,10 @@ Each product shows its GitHub owner's avatar (letter tile if it fails to load). 
 
 A listed repo has one snapshot a day from the day it is found, so without more its first days would count only the stars after it was found, not the ones that made it trend. `scripts/history.mjs` (the last step of `seed-trendshift`) fixes that: for each repo with `products.history = 0` (newest first, at most 20 and 400 GitHub calls a run) it reads GitHub's stargazer times, finds the star count at the end of each of the last 7 days with a binary search over the stargazer pages (about 10 reads a boundary even for a very large repo), and posts them to `POST /api/ingest-history`. That endpoint takes only past days (never today), only for a product still at `history = 0`, replaces the fake baseline the first hourly snapshot wrote, marks the product done and rebuilds the catalog from all days (a normal rebuild rereads only the last three). A repo GitHub will not read (404, blocked, or a very large repo hitting its page limit) is marked done with no days, so it is not retried every hour; a rate limit stops the run and the next one goes on. `GET /api/history-todo?limit=` lists what is waiting. Both endpoints need `INGEST_KEY`. The Actions workflow token reads only its own repository's stargazers (403 for any other repo), so the step uses the `STARGAZERS_TOKEN` secret when it is set: a token that can read public repositories (a fine-grained token with no permissions is enough). A 403 that is not a rate limit or a blocked repo stops the run, marks nothing done and fails the job.
 
+## Games and videos
+
+Ranker also scans for games and videos that are trending. `/api/v1/games` and `/api/v1/videos` are filled daily by the `media` workflow (`bun scripts/media.mjs`, `--print` to look without posting). See [ADR 0014](adr/0014-trending-games-and-videos.md).
+
 ## Develop
 
 ```bash
