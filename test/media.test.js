@@ -14,8 +14,8 @@ chart[19].last_week_rank = -1;
 const web = async (url) => {
   const u = String(url);
   if (u.includes('featuredcategories')) return answer({ new_releases: { items: [{ id: 99, name: 'Game 99' }, { id: 1, name: 'Game 1' }, { id: 98, name: '游戏' }] } });
-  if (u.startsWith('https://pond.example')) return new Response('<meta property="og:image" content="/og.png">');
-  if (u.startsWith('https://cool.example')) return new Response('<title>x</title>');
+  if (new URL(u).hostname === 'pond.example') return new Response('<meta property="og:image" content="/og.png">');
+  if (new URL(u).hostname === 'cool.example') return new Response('<title>x</title>');
   if (u.includes('search_by_date')) return answer({ hits: [
     { url: 'https://pond.example/', title: 'Show HN: Pond – fish in your tab', story_text: 'I built it with Claude Opus 5.6.', points: 6, objectID: '6', created_at: '2026-12-30T08:00:00Z' },
     { url: 'https://cool.example/', title: 'Show HN: A wall in 3D', points: 300, objectID: '7', created_at: '2026-12-29T08:00:00Z' },
