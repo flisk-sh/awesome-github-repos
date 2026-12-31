@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { handle } from '../src/index.js';
 import { clean } from '../src/media.js';
-import { discussed, games, talks, videoOf, run, websites, madeWith, website } from '../scripts/media.mjs';
+import { discussed, framable, games, talks, videoOf, run, websites, madeWith, website } from '../scripts/media.mjs';
 import { expectDescribed } from './described.js';
 import { fakeD1 } from './fake-d1.js';
 
@@ -84,4 +84,11 @@ test('a source that fails turns the run red and does not stop the other list', a
   };
   await expect(run({ env: { INGEST_KEY: 'k' }, deps: { ...deps, fetch } })).rejects.toThrow('games:');
   expect(posted).toEqual(['videos', 'websites']);
+});
+
+test('a game is listed only when its site may be framed', () => {
+  expect(framable(new Headers())).toBe(true);
+  expect(framable(new Headers({ 'content-security-policy': 'frame-ancestors *' }))).toBe(true);
+  expect(framable(new Headers({ 'x-frame-options': 'SAMEORIGIN' }))).toBe(false);
+  expect(framable(new Headers({ 'content-security-policy': "default-src 'self'; frame-ancestors 'self'" }))).toBe(false);
 });
