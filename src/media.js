@@ -14,7 +14,6 @@ function item(x) {
   const out = {
     title: text(x.title, 200), url: address(x.url), image: address(x.image), about: text(x.about, 240), by: text(x.by, 100), made: text(x.made, 60),
     discuss: address(x.discuss), published: /^\d{4}-\d{2}-\d{2}/.test(x.published ?? '') ? x.published.slice(0, 10) : '',
-    players: count(x.players), climbed: Number.isInteger(x.climbed) ? x.climbed : null, fresh: x.fresh === true, released: x.released === true,
     points: count(x.points), comments: count(x.comments), views: count(x.views),
   };
   // The same rules as for products: a blocked address, or a word that needs a person to look, is left out.

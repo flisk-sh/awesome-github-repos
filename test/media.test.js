@@ -8,26 +8,20 @@ import { fakeD1 } from './fake-d1.js';
 const NOW = Date.parse('2026-12-31T12:00:00Z');
 const answer = (o) => Response.json(o);
 const pause = async () => {};
-const chart = Array.from({ length: 30 }, (_, i) => ({ rank: i + 1, appid: i + 1, last_week_rank: i + 1, peak_in_game: 1000 - i }));
-chart[9].last_week_rank = 25;
-chart[19].last_week_rank = -1;
 const web = async (url) => {
   const u = String(url);
-  if (u.includes('featuredcategories')) return answer({ new_releases: { items: [{ id: 99, name: 'Game 99' }, { id: 1, name: 'Game 1' }, { id: 98, name: '游戏' }] } });
   if (new URL(u).hostname === 'pond.example') return new Response('<meta property="og:image" content="/og.png">');
-  if (new URL(u).hostname === 'cool.example') return new Response('<title>x</title>');
+  if (['cool.example', 'play.example'].includes(new URL(u).hostname)) return new Response('<title>x</title>');
   if (u.includes('search_by_date')) return answer({ hits: [
     { url: 'https://pond.example/', title: 'Show HN: Pond – fish in your tab', story_text: 'I built it with Claude Opus 5.6.', points: 6, objectID: '6', created_at: '2026-12-30T08:00:00Z' },
     { url: 'https://cool.example/', title: 'Show HN: A wall in 3D', points: 300, objectID: '7', created_at: '2026-12-29T08:00:00Z' },
     { url: 'https://gone.example/', title: 'Show HN: Made with GPT-6.3, then gone', points: 40, objectID: '8', created_at: '2026-12-29T08:00:00Z' },
     { url: 'https://play.example/', title: 'Show HN: Tiny Chess – one move a day', points: 9, objectID: '4', created_at: '2026-12-31T08:00:00Z' },
+    { url: 'https://store.steampowered.com/app/1/', title: 'Show HN: My narrative game', points: 90, objectID: '9', created_at: '2026-12-31T08:00:00Z' },
+    { url: 'https://term.example/', title: 'Show HN: A terminal idle game', points: 90, objectID: '10', created_at: '2026-12-31T08:00:00Z' },
+    { url: 'https://www.play.example/again', title: 'Show HN: Tiny Chess is growing', points: 3, objectID: '11', created_at: '2026-12-20T08:00:00Z' },
     { url: 'https://github.com/a/engine', title: 'Show HN: My game engine', points: 50, objectID: '5', created_at: '2026-12-31T08:00:00Z' },
   ] });
-  if (u.includes('GetMostPlayedGames')) return answer({ response: { ranks: chart } });
-  if (u.includes('appdetails')) {
-    const id = Number(/appids=(\d+)/.exec(u)[1]);
-    return answer({ [id]: { success: id !== 2, data: { type: 'game', name: `Game ${id}`, short_description: 'Fast &amp; fun', header_image: `https://cdn.example/${id}.jpg`, developers: ['Maker'], content_descriptors: { ids: id === 3 ? [3] : [] } } } });
-  }
   if (u.includes('algolia')) return answer({ hits: new URL(u).searchParams.get('query') === 'youtube.com' ? [
     { url: 'https://www.youtube.com/watch?v=abcdefghijk', title: 'Old and big', points: 300, num_comments: 4, objectID: '1', created_at: '2026-12-20T00:00:00Z' },
     { url: 'https://youtube.com/watch?v=lmnopqrstuv&t=3', title: 'New and rising', points: 200, objectID: '2', created_at: '2026-12-31T06:00:00Z' },
@@ -39,16 +33,13 @@ const web = async (url) => {
   ] });
   return new Response('', { status: 404 });
 };
-const deps = { fetch: web, pause, now: () => NOW };
+const deps = { fetch: web, pause, now: () => NOW, least: 1 };
 
-test('games: new releases, then new on the chart, then climbers; adult and unreadable ones are left out', async () => {
-  const { items } = await games(deps);
-  expect(items.slice(0, 4).map((g) => g.title)).toEqual(['Game 99', 'Game 20', 'Game 10', 'Game 1']);
-  expect(items[2].climbed).toBe(15);
-  expect(items.map((g) => g.title)).not.toContain('Game 2');
-  expect(items.map((g) => g.title)).not.toContain('Game 3');
-  expect(items[0].about).toBe('Fast & fun');
-  expect((await games(deps)).more).toMatchObject([{ title: 'Tiny Chess', about: 'one move a day', by: 'play.example' }]);
+test('games: browser games only, one for each site, with no store and nothing to install', async () => {
+  const { items, more } = await games(deps);
+  expect(items).toMatchObject([{ title: 'Tiny Chess', about: 'one move a day', by: 'play.example' }]);
+  expect(more).toEqual([]);
+  await expect(games({ ...deps, least: undefined })).rejects.toThrow('browser games');
 });
 
 test('videos: only real video addresses, a rising one above an older bigger one', async () => {
@@ -70,7 +61,7 @@ test('websites: the maker says which model made it, or it is very highly voted; 
 
 test('a list is cleaned before it is kept', () => {
   expect(clean({ items: [{ title: 'x', url: 'javascript:alert(1)' }, { title: 'Online casino', url: 'https://a.example/' }] })).toBeNull();
-  expect(clean({ items: [{ title: 'x', url: 'https://a.example/', image: 'http://plain.example/i.png', players: 'many' }] }).items[0]).toMatchObject({ rank: 1, image: '', players: null });
+  expect(clean({ items: [{ title: 'x', url: 'https://a.example/', image: 'http://plain.example/i.png', points: 'many' }] }).items[0]).toMatchObject({ rank: 1, image: '', points: null });
 });
 
 test('posted lists are read back through the API, cleaned', async () => {
@@ -80,7 +71,7 @@ test('posted lists are read back through the API, cleaned', async () => {
   const post = (url, init) => (String(url).startsWith('https://ranker.flisk.si/') ? ask(String(url).slice('https://ranker.flisk.si'.length), init) : web(url));
   await run({ env: { INGEST_KEY: 'k' }, deps: { ...deps, fetch: post } });
   const got = await expectDescribed(await ask('/api/v1/games'), '/api/v1/games', 200);
-  expect([got.items[0].title, got.more[0].title]).toEqual(['Game 99', 'Tiny Chess']);
+  expect(got.items[0].title).toBe('Tiny Chess');
   expect((await expectDescribed(await ask('/api/v1/videos'), '/api/v1/videos', 200)).more).toHaveLength(1);
   expect((await ask('/api/view?name=games', { method: 'POST', body: '{}' })).status).toBe(401);
 });
@@ -89,7 +80,7 @@ test('a source that fails turns the run red and does not stop the other list', a
   const posted = [];
   const fetch = async (url, init) => {
     if (init?.method === 'POST') { posted.push(new URL(url).searchParams.get('name')); return answer({ saved: 1 }); }
-    return String(url).includes('steampowered') ? new Response('', { status: 500 }) : web(url);
+    return String(url).includes('query=arcade') ? new Response('', { status: 500 }) : web(url);
   };
   await expect(run({ env: { INGEST_KEY: 'k' }, deps: { ...deps, fetch } })).rejects.toThrow('games:');
   expect(posted).toEqual(['videos', 'websites']);
