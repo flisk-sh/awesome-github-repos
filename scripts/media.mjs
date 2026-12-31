@@ -3,11 +3,8 @@
 //   bun scripts/media.mjs --print                   reads the sources and prints what it would post
 // A source that does not answer fails the run and leaves the list that is already there.
 const UA = { 'user-agent': 'flisk-ranker (https://ranker.flisk.si)' };
-const STEAM = 'https://api.steampowered.com/ISteamChartsService/GetMostPlayedGames/v1/';
-const STORE = 'https://store.steampowered.com/api/appdetails?appids=';
 const HN = 'https://hn.algolia.com/api/v1/search';
 const CCC = 'https://media.ccc.de/public/events/';
-const NEW = 'https://store.steampowered.com/api/featuredcategories?cc=us&l=english';
 
 const BSKY = 'https://api.bsky.app/xrpc/app.bsky.feed.searchPosts';
 
@@ -21,68 +18,50 @@ export async function getJson(url, { fetch: f = fetch, pause = wait } = {}) {
   }
 }
 
-/** One game as the store tells it, or null when it is not a game, not for everybody, or gone. */
-async function stored(appid, deps) {
-  // A game the store does not know answers success: false. A store that refuses or is down fails the run,
-  // so a list cut short is never posted over a whole one.
-  const d = (await getJson(`${STORE}${appid}&l=english&cc=us`, deps))?.[appid];
-  await (deps.pause || wait)(1500); // the store allows about 200 requests in five minutes
-  if (!d?.success || d.data?.type !== 'game') return null;
-  // Steam's own marks 3 and 4: adult only, and frequent nudity or sexual content.
-  if (d.data.content_descriptors?.ids?.some((id) => id === 3 || id === 4)) return null;
-  return {
-    title: d.data.name, url: `https://store.steampowered.com/app/${appid}/`, image: d.data.header_image,
-    about: decode(d.data.short_description), by: (d.data.developers || []).slice(0, 2).join(', '),
-  };
-}
-
-/** What is new on Steam, then the games climbing its most played chart, then the rest of the chart. */
-export async function played(deps = {}) {
-  const ranks = (await getJson(STEAM, deps))?.response?.ranks || [];
-  if (ranks.length < 20) throw new Error(`Steam's chart has only ${ranks.length} games`);
-  const chart = [];
-  for (const g of ranks.slice(0, 100)) {
-    const x = await stored(g.appid, deps);
-    if (!x) continue;
-    const fresh = !(g.last_week_rank > 0);
-    chart.push({ ...x, players: g.peak_in_game, climbed: fresh ? null : g.last_week_rank - g.rank, fresh, place: g.rank });
-  }
-  if (chart.length < 20) throw new Error(`only ${chart.length} games could be read from the Steam store`);
-  const lift = (x) => (x.fresh ? 1000 : Math.max(0, x.climbed));
-  chart.sort((a, b) => lift(b) - lift(a) || a.place - b.place);
-  const releases = [];
-  const ids = new Set(ranks.map((g) => g.appid));
-  for (const r of (await getJson(NEW, deps))?.new_releases?.items || []) {
-    // A name this page's readers can read, and not one already on the chart.
-    if (ids.has(r.id) || /[\u3040-\u9fff\uac00-\ud7af]/.test(r.name)) continue;
-    ids.add(r.id);
-    const x = await stored(r.id, deps);
-    if (x) releases.push({ ...x, released: true });
-  }
-  // Ranker keeps 100 rows: the new releases, then as much of the chart as fits.
-  return [...releases, ...chart.map(({ place, ...x }) => x)].slice(0, 100);
-}
-
 const HOUR = 3600000;
 const search = async (params, deps) => (await getJson(`${HN}${params.sort === 'date' ? '_by_date' : ''}?${new URLSearchParams(params.q)}`, deps))?.hits || [];
 
-/** Games for the browser that their makers showed on Hacker News in the last 30 days, the newest first. */
-export async function shown(deps = {}) {
-  const since = Math.floor((deps.now || Date.now)() / 1000) - 30 * 86400;
-  const hits = await search({ sort: 'date', q: { tags: 'show_hn', query: 'game', numericFilters: `created_at_i>${since},points>2`, hitsPerPage: '200' } }, deps);
-  return hits.filter((h) => playable(h.title, h.url)).slice(0, 40).map((h) => {
-    const [name, ...rest] = decode(h.title).replace(/^Show HN:\s*/i, '').split(/\s+[–—-]\s+|:\s+/);
-    return { title: name, about: rest.join(', '), url: h.url, by: new URL(h.url).hostname.replace(/^www\./, ''), points: h.points, comments: h.num_comments || 0, discuss: `https://news.ycombinator.com/item?id=${h.objectID}`, published: h.created_at };
-  });
-}
+// Games are browser games only (docs/adr/0014): no store, no download, no code to build yourself.
+const ELSEWHERE = /(^|\.)(github\.com|gitlab\.com|steampowered\.com|steamcommunity\.com|epicgames\.com|gog\.com|nintendo\.com|playstation\.com|xbox\.com|apple\.com|google\.com|microsoft\.com|youtube\.com|youtu\.be|reddit\.com|x\.com|twitter\.com|medium\.com|substack\.com|npmjs\.com|pypi\.org|crates\.io)$/;
 
-/** Whether a title and address look like a game one can open and play, not a tool for making games. */
+/** Whether a title and address look like a game one can open and play in a browser, not a tool, a download or a console game. */
 export function playable(title, url) {
-  if (!/^https:\/\//.test(url || '') || /^https:\/\/(www\.)?(github\.com|youtube\.com|youtu\.be|apps\.apple\.com|play\.google\.com)\//.test(url)) return false;
-  return /\b(game|games|puzzle|chess|arcade|roguelike|platformer|wordle|sudoku)\b/i.test(title) && !/\b(engine|editor|framework|library|template|sdk|assets?|server|course|tutorial|theory)\b/i.test(title);
+  let u;
+  try { u = new URL(url); } catch { return false; }
+  if (u.protocol !== 'https:' || ELSEWHERE.test(u.hostname)) return false;
+  return /\b(game|games|puzzle|chess|arcade|roguelike|platformer|wordle|sudoku)\b/i.test(title)
+    && !/\b(engine|editor|framework|library|template|sdk|assets?|server|course|tutorial|theory|bench|benchmark|harness|ui|streaming|launcher|terminal|tui|cli|console|nintendo|steam|android|ios|iphone|desktop|discord|maker|reader|coach|watch)\b/i.test(title);
 }
 
-export const games = async (deps = {}) => ({ items: await played(deps), more: await shown(deps) });
+/**
+ * Browser games their makers showed on Hacker News in the last 60 days. `items` are the trending ones: the most
+ * points and comments for their age. `more` are the newest of the rest. One row for each site.
+ */
+export async function games(deps = {}) {
+  const now = (deps.now || Date.now)();
+  const since = Math.floor(now / 1000) - 60 * 86400;
+  const sites = new Map();
+  for (const query of ['game', 'puzzle', 'arcade', 'chess']) {
+    for (const h of await search({ sort: 'date', q: { tags: 'show_hn', query, numericFilters: `created_at_i>${since},points>2`, hitsPerPage: '200' } }, deps)) {
+      const title = decode(h.title).replace(/^Show HN:\s*/i, '');
+      if (!playable(title, h.url)) continue;
+      const host = new URL(h.url).hostname.replace(/^www\./, '');
+      const [name, ...rest] = title.split(/\s+[–—-]\s+|:\s+/);
+      const comments = h.num_comments || 0;
+      const heat = (h.points + comments) / (Math.max(0, now - Date.parse(h.created_at)) / (24 * HOUR) + 3);
+      if (sites.get(host)?.heat >= heat) continue;
+      sites.set(host, { title: name, about: rest.join(', '), url: h.url, by: host, points: h.points, comments, discuss: `https://news.ycombinator.com/item?id=${h.objectID}`, published: h.created_at, heat });
+    }
+  }
+  const all = [...sites.values()].sort((a, b) => b.heat - a.heat);
+  const items = all.slice(0, 48);
+  const more = all.slice(48).sort((a, b) => String(b.published).localeCompare(String(a.published))).slice(0, 48);
+  const shownOn = async (list) => (await pictured(list, deps)).map(({ heat, ...x }) => x);
+  const out = { items: await shownOn(items), more: await shownOn(more) };
+  // A search that answers with next to nothing must not replace a full list.
+  if (out.items.length < (deps.least ?? 20)) throw new Error(`only ${out.items.length} browser games were found`);
+  return out;
+}
 
 const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", '#39': "'" };
 export const decode = (s) => String(s ?? '').replace(/&(amp|lt|gt|quot|apos|#39);/g, (_, e) => ENTITIES[e]);
@@ -190,6 +169,11 @@ async function picture(url, { fetch: f = fetch } = {}) {
   try { const at = new URL(src, url); return src && at.protocol === 'https:' ? at.href : ''; } catch { return ''; }
 }
 
+/** Each row with its site's share picture; a row whose page is gone is left out. */
+async function pictured(list, deps) {
+  return (await Promise.all(list.map(async (s) => { const image = await picture(s.url, deps); return image === null ? null : { ...s, image: image || s.image || '' }; }))).filter(Boolean);
+}
+
 /** Websites: `items` say a model made them (Claude Opus first), `more` are the very highly voted ones. Newest first. */
 export async function websites(deps = {}) {
   const all = new Map([...await skeeted(deps), ...await shownSites(deps)].map((s) => [s.url, s]));
@@ -199,8 +183,7 @@ export async function websites(deps = {}) {
   const some = [...all.values()].sort(newest);
   const items = some.filter((s) => s.made).sort((a, b) => opus(a) - opus(b) || newest(a, b)).slice(0, 40);
   const more = some.filter((s) => !s.made).slice(0, 30);
-  const live = async (list) => (await Promise.all(list.map(async (s) => { const image = await picture(s.url, deps); return image === null ? null : { ...s, image: image || s.image || '' }; }))).filter(Boolean);
-  return { items: await live(items), more: await live(more) };
+  return { items: await pictured(items, deps), more: await pictured(more, deps) };
 }
 
 export async function run({ print = false, env = process.env, deps = {} } = {}) {

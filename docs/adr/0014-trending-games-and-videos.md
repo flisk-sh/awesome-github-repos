@@ -14,7 +14,6 @@ Ranker knew one thing that trends: GitHub repos. There is no scanner of ours for
 
 | Source | Gives | Catch |
 | --- | --- | --- |
-| [Steam charts](https://api.steampowered.com/ISteamChartsService/GetMostPlayedGames/v1/) | 100 most played games, rank last week, peak players | Names and pictures come from the store's `appdetails`, which Valve does not document and which allows about 200 requests in five minutes |
 | [Hacker News search](https://hn.algolia.com/api) | Video links people voted up, and browser games their makers show | Mostly what programmers like |
 | [media.ccc.de](https://media.ccc.de/public/events/recent) | Conference talks with view counts | Comes in waves, after a congress |
 | [YouTube Data API](https://developers.google.com/youtube/v3/docs/videos/list) | Since July 2025 `mostPopular` holds only the [Music, Movies and Gaming charts](https://developers.google.com/youtube/data/revision_history) | A key; [no stored statistics past 30 days and no metrics of our own from them](https://developers.google.com/youtube/terms/developer-policies), so we could not rank by it |
@@ -23,7 +22,7 @@ Ranker knew one thing that trends: GitHub repos. There is no scanner of ours for
 
 ## Decision
 
-- **Games**: `items` are Steam's new releases, then new arrivals on its chart, the biggest climbers since last week, and the rest of the chart. Steam's "adult only" and "frequent nudity" marks leave a game out. `more` are browser games from "Show HN" posts of the last 30 days, newest first. Nobody has played these, so a site shows them apart from a checked list.
+- **Games are browser games only** (changed 2026-12-31: the owner said games here means browser games, not games on Steam). They come from "Show HN" posts of the last 60 days whose title names a game. Stores, code hosts and titles of tools, terminal, console or phone games are left out, one row for each site, and a page that is gone is dropped. `items` are the trending ones (points and comments for their age); `more` are the newest of the rest. Nobody has played these, so a site shows them apart from a checked list.
 - **Videos**: `items` are links to YouTube or Vimeo with at least 5 points on Hacker News in the last 14 days (most points for their age first); `more` are talks of the last 60 days by views. Their numbers cannot be compared, so they stay two lists.
 - The YouTube API is not used. A YouTube address found on Hacker News is a link; its title is Hacker News's and we read no YouTube number.
 - The job posts each list to `/api/view?name=games|videos`. The Worker cleans it (only `https` addresses, Ranker's block list and review words) and keeps it in the `views` table. No new table, no migration.
@@ -43,5 +42,5 @@ ICE: impact, confidence, ease, 1 to 10, multiplied. Estimates.
 
 ## Consequences
 
-- A site that shows the pictures makes its visitors load them from Steam, YouTube (`i.ytimg.com`) or media.ccc.de, and says so in its privacy page.
-- Steam games are what is played on PC through Steam. Console and phone games are not counted.
+- A site that shows the pictures makes its visitors load them from the game's own site, YouTube (`i.ytimg.com`) or media.ccc.de, and says so in its privacy page.
+- The filter reads the title and the address. It does not play the game, so a find can still be something that does not run in a browser.

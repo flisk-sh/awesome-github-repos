@@ -604,7 +604,7 @@
       "get": {
         "operationId": "listTrendingGames",
         "summary": "Trending games",
-        "description": "New releases on Steam, then its most played games with the climbers first; in `more`, browser games shown on Hacker News. Scanned daily.",
+        "description": "Browser games only, shown on Hacker News: in `items` the trending ones, in `more` the newest of the rest. Scanned daily.",
         "responses": {
           "200": {
             "description": "The last scan, best first.",
@@ -635,13 +635,9 @@
                           "by",
                           "discuss",
                           "published",
-                          "players",
-                          "climbed",
-                          "fresh",
                           "points",
                           "comments",
                           "views",
-                          "released",
                           "made"
                         ],
                         "properties": {
@@ -673,24 +669,6 @@
                             "type": "string",
                             "description": "YYYY-MM-DD, or empty."
                           },
-                          "players": {
-                            "type": [
-                              "integer",
-                              "null"
-                            ],
-                            "description": "Games: most players at once today."
-                          },
-                          "climbed": {
-                            "type": [
-                              "integer",
-                              "null"
-                            ],
-                            "description": "Games: places up since last week on Steam's chart."
-                          },
-                          "fresh": {
-                            "type": "boolean",
-                            "description": "Games: new on the chart."
-                          },
                           "points": {
                             "type": [
                               "integer",
@@ -711,10 +689,6 @@
                             ],
                             "description": "Talks: views on media.ccc.de."
                           },
-                          "released": {
-                            "type": "boolean",
-                            "description": "Games: a new release on Steam."
-                          },
                           "made": {
                             "type": "string",
                             "description": "Websites: the AI model its maker says made it, or empty."
@@ -724,7 +698,7 @@
                     },
                     "more": {
                       "type": "array",
-                      "description": "Games: browser games shown on Hacker News, newest first. Videos: new conference talks.",
+                      "description": "Games: the newest browser games not in `items`. Videos: new conference talks.",
                       "items": {
                         "type": "object",
                         "required": [
@@ -736,13 +710,9 @@
                           "by",
                           "discuss",
                           "published",
-                          "players",
-                          "climbed",
-                          "fresh",
                           "points",
                           "comments",
                           "views",
-                          "released",
                           "made"
                         ],
                         "properties": {
@@ -774,24 +744,6 @@
                             "type": "string",
                             "description": "YYYY-MM-DD, or empty."
                           },
-                          "players": {
-                            "type": [
-                              "integer",
-                              "null"
-                            ],
-                            "description": "Games: most players at once today."
-                          },
-                          "climbed": {
-                            "type": [
-                              "integer",
-                              "null"
-                            ],
-                            "description": "Games: places up since last week on Steam's chart."
-                          },
-                          "fresh": {
-                            "type": "boolean",
-                            "description": "Games: new on the chart."
-                          },
                           "points": {
                             "type": [
                               "integer",
@@ -811,10 +763,6 @@
                               "null"
                             ],
                             "description": "Talks: views on media.ccc.de."
-                          },
-                          "released": {
-                            "type": "boolean",
-                            "description": "Games: a new release on Steam."
                           },
                           "made": {
                             "type": "string",
@@ -884,13 +832,9 @@
                           "by",
                           "discuss",
                           "published",
-                          "players",
-                          "climbed",
-                          "fresh",
                           "points",
                           "comments",
                           "views",
-                          "released",
                           "made"
                         ],
                         "properties": {
@@ -922,24 +866,6 @@
                             "type": "string",
                             "description": "YYYY-MM-DD, or empty."
                           },
-                          "players": {
-                            "type": [
-                              "integer",
-                              "null"
-                            ],
-                            "description": "Games: most players at once today."
-                          },
-                          "climbed": {
-                            "type": [
-                              "integer",
-                              "null"
-                            ],
-                            "description": "Games: places up since last week on Steam's chart."
-                          },
-                          "fresh": {
-                            "type": "boolean",
-                            "description": "Games: new on the chart."
-                          },
                           "points": {
                             "type": [
                               "integer",
@@ -960,10 +886,6 @@
                             ],
                             "description": "Talks: views on media.ccc.de."
                           },
-                          "released": {
-                            "type": "boolean",
-                            "description": "Games: a new release on Steam."
-                          },
                           "made": {
                             "type": "string",
                             "description": "Websites: the AI model its maker says made it, or empty."
@@ -973,7 +895,7 @@
                     },
                     "more": {
                       "type": "array",
-                      "description": "Games: browser games shown on Hacker News, newest first. Videos: new conference talks.",
+                      "description": "Games: the newest browser games not in `items`. Videos: new conference talks.",
                       "items": {
                         "type": "object",
                         "required": [
@@ -985,13 +907,9 @@
                           "by",
                           "discuss",
                           "published",
-                          "players",
-                          "climbed",
-                          "fresh",
                           "points",
                           "comments",
                           "views",
-                          "released",
                           "made"
                         ],
                         "properties": {
@@ -1023,24 +941,6 @@
                             "type": "string",
                             "description": "YYYY-MM-DD, or empty."
                           },
-                          "players": {
-                            "type": [
-                              "integer",
-                              "null"
-                            ],
-                            "description": "Games: most players at once today."
-                          },
-                          "climbed": {
-                            "type": [
-                              "integer",
-                              "null"
-                            ],
-                            "description": "Games: places up since last week on Steam's chart."
-                          },
-                          "fresh": {
-                            "type": "boolean",
-                            "description": "Games: new on the chart."
-                          },
                           "points": {
                             "type": [
                               "integer",
@@ -1060,10 +960,6 @@
                               "null"
                             ],
                             "description": "Talks: views on media.ccc.de."
-                          },
-                          "released": {
-                            "type": "boolean",
-                            "description": "Games: a new release on Steam."
                           },
                           "made": {
                             "type": "string",
@@ -1133,13 +1029,9 @@
                           "by",
                           "discuss",
                           "published",
-                          "players",
-                          "climbed",
-                          "fresh",
                           "points",
                           "comments",
                           "views",
-                          "released",
                           "made"
                         ],
                         "properties": {
@@ -1171,24 +1063,6 @@
                             "type": "string",
                             "description": "YYYY-MM-DD, or empty."
                           },
-                          "players": {
-                            "type": [
-                              "integer",
-                              "null"
-                            ],
-                            "description": "Games: most players at once today."
-                          },
-                          "climbed": {
-                            "type": [
-                              "integer",
-                              "null"
-                            ],
-                            "description": "Games: places up since last week on Steam's chart."
-                          },
-                          "fresh": {
-                            "type": "boolean",
-                            "description": "Games: new on the chart."
-                          },
                           "points": {
                             "type": [
                               "integer",
@@ -1209,10 +1083,6 @@
                             ],
                             "description": "Talks: views on media.ccc.de."
                           },
-                          "released": {
-                            "type": "boolean",
-                            "description": "Games: a new release on Steam."
-                          },
                           "made": {
                             "type": "string",
                             "description": "Websites: the AI model its maker says made it, or empty."
@@ -1222,7 +1092,7 @@
                     },
                     "more": {
                       "type": "array",
-                      "description": "Games: browser games shown on Hacker News, newest first. Videos: new conference talks.",
+                      "description": "Games: the newest browser games not in `items`. Videos: new conference talks.",
                       "items": {
                         "type": "object",
                         "required": [
@@ -1234,13 +1104,9 @@
                           "by",
                           "discuss",
                           "published",
-                          "players",
-                          "climbed",
-                          "fresh",
                           "points",
                           "comments",
                           "views",
-                          "released",
                           "made"
                         ],
                         "properties": {
@@ -1272,24 +1138,6 @@
                             "type": "string",
                             "description": "YYYY-MM-DD, or empty."
                           },
-                          "players": {
-                            "type": [
-                              "integer",
-                              "null"
-                            ],
-                            "description": "Games: most players at once today."
-                          },
-                          "climbed": {
-                            "type": [
-                              "integer",
-                              "null"
-                            ],
-                            "description": "Games: places up since last week on Steam's chart."
-                          },
-                          "fresh": {
-                            "type": "boolean",
-                            "description": "Games: new on the chart."
-                          },
                           "points": {
                             "type": [
                               "integer",
@@ -1309,10 +1157,6 @@
                               "null"
                             ],
                             "description": "Talks: views on media.ccc.de."
-                          },
-                          "released": {
-                            "type": "boolean",
-                            "description": "Games: a new release on Steam."
                           },
                           "made": {
                             "type": "string",
