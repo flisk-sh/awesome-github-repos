@@ -23,7 +23,7 @@ const web = async (url) => {
     const id = Number(/appids=(\d+)/.exec(u)[1]);
     return answer({ [id]: { success: id !== 2, data: { type: 'game', name: `Game ${id}`, short_description: 'Fast &amp; fun', header_image: `https://cdn.example/${id}.jpg`, developers: ['Maker'], content_descriptors: { ids: id === 3 ? [3] : [] } } } });
   }
-  if (u.includes('algolia')) return answer({ hits: u.includes('youtube.com') ? [
+  if (u.includes('algolia')) return answer({ hits: new URL(u).searchParams.get('query') === 'youtube.com' ? [
     { url: 'https://www.youtube.com/watch?v=abcdefghijk', title: 'Old and big', points: 300, num_comments: 4, objectID: '1', created_at: '2026-12-20T00:00:00Z' },
     { url: 'https://youtube.com/watch?v=lmnopqrstuv&t=3', title: 'New and rising', points: 200, objectID: '2', created_at: '2026-12-31T06:00:00Z' },
     { url: 'https://example.com/youtube.com', title: 'Not a video', points: 900, objectID: '3', created_at: '2026-12-31T06:00:00Z' },
