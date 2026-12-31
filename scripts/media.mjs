@@ -141,7 +141,7 @@ export function website(url) {
   return u.protocol === 'https:' && !/(^|\.)(github\.com|gitlab\.com|youtube\.com|youtu\.be|vimeo\.com|apple\.com|google\.com|x\.com|twitter\.com|reddit\.com|medium\.com|substack\.com|bsky\.app|arxiv\.org|huggingface\.co|npmjs\.com)$/.test(u.hostname);
 }
 
-const plain = (s) => decode(String(s ?? '').replace(/<[^>]*>/g, ' ').replace(/&#x2F;/g, '/').replace(/&#x27;/g, "'"));
+const plain = (s) => decode(String(s ?? '').split("<").map((part, i) => (!i ? part : /^[\s\d=-]/.test(part) ? "<" + part : ' ' + part.slice(part.indexOf(">") + 1))).join("").replace(/&#x2F;/g, '/').replace(/&#x27;/g, "'"));
 const COOL = 120;
 
 /** "Show HN" sites: those whose maker says a model made them, and those voted very high. */
