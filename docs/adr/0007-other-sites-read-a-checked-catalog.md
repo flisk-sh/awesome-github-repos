@@ -28,3 +28,6 @@ Tools, MCPs, the roadmap and cmd list some of the same projects, and only Ranker
 - The rules do not read the code, the README or an MCP server's tool descriptions. "recommended" does not mean safe.
 - `block` matches a name. A blocked repository that is renamed needs its new name added.
 - A new blocked entry leaves the pages and the API within a few minutes, and `catalog.json` with the next hourly run.
+
+Changed on 2026-12-31: the owner asked the awesome lists to sort and filter like Ranker. Each item also has `gain_day`, `gain_month`, `gain_year`
+(null for a project with one day of numbers) and `verified`, so that a list can offer the same periods and the same filter without reading Ranker's database.

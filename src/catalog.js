@@ -7,7 +7,9 @@ import { kindOf } from './kinds.js';
  * blocked ones: they are named, with nothing else, so that another site can take them off its own lists.
  */
 export function buildCatalog(products, view, info, { now = Date.now(), gate } = {}) {
-  const week = new Map((view.core.ranks.weekly || []).map(([slug, stars, forks, gain, isNew]) => [slug, { stars, forks, gain: isNew ? null : gain }]));
+  const gains = (period) => new Map((view.core.ranks[period] || []).map(([slug, stars, forks, gain, isNew]) => [slug, { stars, forks, gain: isNew ? null : gain }]));
+  const week = gains('weekly');
+  const other = { gain_day: gains('daily'), gain_month: gains('monthly'), gain_year: gains('yearly') };
   const items = products.map((p) => {
     const n = week.get(p.slug) || { stars: 0, forks: 0, gain: null };
     const { state, reasons } = judge({ ...p, stars: n.stars, forks: n.forks }, info[p.slug], { now, gate });
@@ -16,7 +18,8 @@ export function buildCatalog(products, view, info, { now = Date.now(), gate } = 
     const kind = kindOf(p);
     return {
       repo: key, name: p.name, tagline: p.tagline, homepage: p.homepage, license: p.license, language: p.language, ...(kind && { kind }),
-      stars: n.stars, forks: n.forks, gain_week: n.gain, page: `https://ranker.flisk.si/p/${p.slug}`, state, reasons,
+      stars: n.stars, forks: n.forks, gain_week: n.gain,
+      ...Object.fromEntries(Object.entries(other).map(([field, by]) => [field, by.get(p.slug)?.gain ?? null])), verified: !!p.verified, page: `https://ranker.flisk.si/p/${p.slug}`, state, reasons,
     };
   });
   return { version: 1, updated: new Date(now).toISOString(), items };
