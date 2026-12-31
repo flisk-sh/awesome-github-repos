@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { handle } from '../src/index.js';
 import { clean } from '../src/media.js';
-import { discussed, games, talks, videoOf, run } from '../scripts/media.mjs';
+import { discussed, games, talks, videoOf, run, websites, madeWith, website } from '../scripts/media.mjs';
 import { expectDescribed } from './described.js';
 import { fakeD1 } from './fake-d1.js';
 
@@ -14,7 +14,12 @@ chart[19].last_week_rank = -1;
 const web = async (url) => {
   const u = String(url);
   if (u.includes('featuredcategories')) return answer({ new_releases: { items: [{ id: 99, name: 'Game 99' }, { id: 1, name: 'Game 1' }, { id: 98, name: '游戏' }] } });
+  if (new URL(u).hostname === 'pond.example') return new Response('<meta property="og:image" content="/og.png">');
+  if (new URL(u).hostname === 'cool.example') return new Response('<title>x</title>');
   if (u.includes('search_by_date')) return answer({ hits: [
+    { url: 'https://pond.example/', title: 'Show HN: Pond – fish in your tab', story_text: 'I built it with Claude Opus 5.6.', points: 6, objectID: '6', created_at: '2026-12-30T08:00:00Z' },
+    { url: 'https://cool.example/', title: 'Show HN: A wall in 3D', points: 300, objectID: '7', created_at: '2026-12-29T08:00:00Z' },
+    { url: 'https://gone.example/', title: 'Show HN: Made with GPT-6.3, then gone', points: 40, objectID: '8', created_at: '2026-12-29T08:00:00Z' },
     { url: 'https://play.example/', title: 'Show HN: Tiny Chess – one move a day', points: 9, objectID: '4', created_at: '2026-12-31T08:00:00Z' },
     { url: 'https://github.com/a/engine', title: 'Show HN: My game engine', points: 50, objectID: '5', created_at: '2026-12-31T08:00:00Z' },
   ] });
@@ -54,6 +59,15 @@ test('videos: only real video addresses, a rising one above an older bigger one'
   expect(videoOf('https://notyoutube.com/watch?v=abcdefghijk')).toBeNull();
 });
 
+test('websites: the maker says which model made it, or it is very highly voted; a page that is gone is left out', async () => {
+  const { items, more } = await websites(deps);
+  expect(items).toMatchObject([{ title: 'Pond', made: 'Claude Opus 5.6', image: 'https://pond.example/og.png' }]);
+  expect(more.map((s) => s.title)).toEqual(['A wall in 3D']);
+  expect(madeWith('An editor for people who use Claude Code')).toBe('');
+  expect(madeWith('Vibe-coded entirely with GPT-6.3 Astra last night')).toBe('GPT-6.3');
+  expect(website('https://github.com/a/b')).toBe(false);
+});
+
 test('a list is cleaned before it is kept', () => {
   expect(clean({ items: [{ title: 'x', url: 'javascript:alert(1)' }, { title: 'Online casino', url: 'https://a.example/' }] })).toBeNull();
   expect(clean({ items: [{ title: 'x', url: 'https://a.example/', image: 'http://plain.example/i.png', players: 'many' }] }).items[0]).toMatchObject({ rank: 1, image: '', players: null });
@@ -78,5 +92,5 @@ test('a source that fails turns the run red and does not stop the other list', a
     return String(url).includes('steampowered') ? new Response('', { status: 500 }) : web(url);
   };
   await expect(run({ env: { INGEST_KEY: 'k' }, deps: { ...deps, fetch } })).rejects.toThrow('games:');
-  expect(posted).toEqual(['videos']);
+  expect(posted).toEqual(['videos', 'websites']);
 });

@@ -36,7 +36,7 @@ A listed repo has one snapshot a day from the day it is found, so without more i
 
 ## Games and videos
 
-Ranker also scans for games and videos that are trending. `/api/v1/games` and `/api/v1/videos` are filled daily by the `media` workflow (`bun scripts/media.mjs`, `--print` to look without posting). See [ADR 0014](adr/0014-trending-games-and-videos.md).
+Ranker also scans for games, videos and websites that are trending. `/api/v1/games`, `/api/v1/videos` and `/api/v1/websites` are filled daily by the `media` workflow (`bun scripts/media.mjs`, `--print` to look without posting). See [ADR 0014](adr/0014-trending-games-and-videos.md) and [ADR 0015](adr/0015-trending-websites.md).
 
 ## Develop
 

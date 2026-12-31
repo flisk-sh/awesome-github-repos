@@ -1,5 +1,5 @@
-// The daily scanners for trending games and videos (docs/adr/0014). No key is needed for any source.
-//   INGEST_KEY=... bun scripts/media.mjs            reads the sources and posts both lists to ranker.flisk.si
+// The daily scanners for trending games, videos and websites (docs/adr/0014, 0015). No key is needed for any source.
+//   INGEST_KEY=... bun scripts/media.mjs            reads the sources and posts the lists to ranker.flisk.si
 //   bun scripts/media.mjs --print                   reads the sources and prints what it would post
 // A source that does not answer fails the run and leaves the list that is already there.
 const UA = { 'user-agent': 'flisk-ranker (https://ranker.flisk.si)' };
@@ -8,6 +8,8 @@ const STORE = 'https://store.steampowered.com/api/appdetails?appids=';
 const HN = 'https://hn.algolia.com/api/v1/search';
 const CCC = 'https://media.ccc.de/public/events/';
 const NEW = 'https://store.steampowered.com/api/featuredcategories?cc=us&l=english';
+
+const BSKY = 'https://api.bsky.app/xrpc/app.bsky.feed.searchPosts';
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 export async function getJson(url, { fetch: f = fetch, pause = wait } = {}) {
@@ -127,12 +129,86 @@ export async function talks(deps = {}) {
   }));
 }
 
+// The maker's own words that a model made it (docs/adr/0015). Naming a model is not enough: the words must say it built the thing.
+const MODEL = String.raw`(?:Claude(?: Code)?(?: (?:Opus|Sonnet|Fable|Haiku))?|Opus|Sonnet|Fable|GPT|Codex|Gemini)(?:[ -]?\d+(?:\.\d+)?)?`;
+const MADE = new RegExp(String.raw`\b(?:built|made|coded|created|generated|designed|written|vibe[- ]?coded|one[- ]?shot(?:ted)?)\b[^.!?\n]{0,60}?\b(?:with|by|using)\s+(?:only |just |mostly |entirely )?(?:Anthropic's |OpenAI's |Google's )?(${MODEL})\b`, 'i');
+export const madeWith = (words) => MADE.exec(String(words ?? ''))?.[1].replace(/\s+/g, ' ') || '';
+
+/** An address that is a site one can open: not code, a video, a store or a post. */
+export function website(url) {
+  let u;
+  try { u = new URL(url); } catch { return false; }
+  return u.protocol === 'https:' && !/(^|\.)(github\.com|gitlab\.com|youtube\.com|youtu\.be|vimeo\.com|apple\.com|google\.com|x\.com|twitter\.com|reddit\.com|medium\.com|substack\.com|bsky\.app|arxiv\.org|huggingface\.co|npmjs\.com)$/.test(u.hostname);
+}
+
+const plain = (s) => decode(String(s ?? '').replace(/<[^>]*>/g, ' ').replace(/&#x2F;/g, '/').replace(/&#x27;/g, "'"));
+const COOL = 120;
+
+/** "Show HN" sites: those whose maker says a model made them, and those voted very high. */
+async function shownSites(deps) {
+  const since = Math.floor((deps.now || Date.now)() / 1000) - 30 * 86400;
+  const asks = [...['Claude', 'Opus', 'GPT', 'Codex', 'Gemini', 'Fable', 'vibe coded'].map((query) => ({ query, numericFilters: `created_at_i>${since},points>2` })), { numericFilters: `created_at_i>${since},points>=${COOL}` }];
+  const found = new Map();
+  for (const q of asks) {
+    for (const h of await search({ sort: 'date', q: { tags: 'show_hn', hitsPerPage: '200', ...q } }, deps)) {
+      if (!website(h.url)) continue;
+      const [title, ...rest] = decode(h.title).replace(/^Show HN:\s*/i, '').split(/\s+[–—-]\s+|:\s+/);
+      const made = madeWith(`${decode(h.title)}. ${plain(h.story_text)}`);
+      if (!made && !(h.points >= COOL)) continue;
+      found.set(h.url, { title, about: rest.join(', ') || plain(h.story_text).slice(0, 240), url: h.url, made, by: new URL(h.url).hostname.replace(/^www\./, ''), points: h.points, comments: h.num_comments || 0, discuss: `https://news.ycombinator.com/item?id=${h.objectID}`, published: h.created_at });
+    }
+  }
+  return [...found.values()];
+}
+
+/** Sites linked from liked Bluesky posts that say a model made them. Bluesky may refuse a search without an account: then none. */
+export async function skeeted(deps = {}) {
+  const found = new Map();
+  try {
+    const since = new Date((deps.now || Date.now)() - 14 * 86400000).toISOString();
+    for (const q of ['"built with Claude"', '"made with Claude"', 'Opus built', '"vibe coded"']) {
+      for (const p of (await getJson(`${BSKY}?${new URLSearchParams({ q, sort: 'top', since, limit: '50' })}`, deps))?.posts || []) {
+        const link = p.embed?.external;
+        const made = madeWith(p.record?.text);
+        const rkey = /\/app\.bsky\.feed\.post\/([a-z0-9]+)$/.exec(p.uri || '')?.[1];
+        if (!made || !rkey || !(p.likeCount >= 10) || !website(link?.uri)) continue;
+        found.set(link.uri, { title: link.title || new URL(link.uri).hostname, about: link.description, url: link.uri, image: link.thumb, made, by: new URL(link.uri).hostname.replace(/^www\./, ''), points: p.likeCount, comments: p.replyCount || 0, discuss: `https://bsky.app/profile/${p.author?.handle}/post/${rkey}`, published: p.record?.createdAt });
+      }
+    }
+  } catch (e) { console.warn(`Bluesky was not read: ${e.message}`); }
+  return [...found.values()];
+}
+
+/** The site's own share picture, or '' when it has none. Null when the page is gone. */
+async function picture(url, { fetch: f = fetch } = {}) {
+  const res = await f(url, { headers: UA, signal: AbortSignal.timeout(8000) }).catch(() => null);
+  if (!res) return '';
+  if (res.status === 404 || res.status === 410) return null;
+  const head = res.ok ? (await res.text().catch(() => '')).slice(0, 200000) : '';
+  const tag = /<meta[^>]+(?:property|name)=["'](?:og:image|twitter:image)["'][^>]*>/i.exec(head)?.[0] || '';
+  const src = decode(/content=["']([^"']+)["']/i.exec(tag)?.[1] || '');
+  try { const at = new URL(src, url); return src && at.protocol === 'https:' ? at.href : ''; } catch { return ''; }
+}
+
+/** Websites: `items` say a model made them (Claude Opus first), `more` are the very highly voted ones. Newest first. */
+export async function websites(deps = {}) {
+  const all = new Map([...await skeeted(deps), ...await shownSites(deps)].map((s) => [s.url, s]));
+  if (!all.size) throw new Error('no website was found');
+  const newest = (a, b) => String(b.published).localeCompare(String(a.published));
+  const opus = (s) => (/opus/i.test(s.made) ? 0 : 1);
+  const some = [...all.values()].sort(newest);
+  const items = some.filter((s) => s.made).sort((a, b) => opus(a) - opus(b) || newest(a, b)).slice(0, 40);
+  const more = some.filter((s) => !s.made).slice(0, 30);
+  const live = async (list) => (await Promise.all(list.map(async (s) => { const image = await picture(s.url, deps); return image === null ? null : { ...s, image: image || s.image || '' }; }))).filter(Boolean);
+  return { items: await live(items), more: await live(more) };
+}
+
 export async function run({ print = false, env = process.env, deps = {} } = {}) {
   const site = env.RANKER_URL || 'https://ranker.flisk.si';
   if (!print && !env.INGEST_KEY) throw new Error('INGEST_KEY is not set');
   const failed = [];
   // Each list on its own: games that cannot be read must not hold the videos back.
-  for (const [name, read] of [['videos', async () => ({ items: await discussed(deps), more: await talks(deps) })], ['games', () => games(deps)]]) {
+  for (const [name, read] of [['videos', async () => ({ items: await discussed(deps), more: await talks(deps) })], ['games', () => games(deps)], ['websites', () => websites(deps)]]) {
     try {
       const list = await read();
       if (print) { console.log(JSON.stringify(list, null, 1)); continue; }
