@@ -488,8 +488,11 @@ export async function handle(req, env, deps = {}) {
   if (path === '/api/trending') {
     if (asked !== null && !known) return json({ error: 'period must be daily, weekly, monthly or yearly' }, 400);
     const d = await load(env, today, deps.now());
-    const rows = (u.searchParams.get('awesome') === '1' ? ranked(d, period, today) : withoutAwesome(ranked(d, period, today))).slice(0, 100);
-    const body = JSON.stringify(rows.map(({ slug, name, repo, stars, gain, rank, verified }) => ({ rank, slug, name, repo, stars, gain, verified: !!verified, period })));
+    // `kind` narrows to one topic (agents/mcp) or one group (apps), for the lists that show what rises in theirs.
+    const kind = u.searchParams.get('kind');
+    let rows = u.searchParams.get('awesome') === '1' ? ranked(d, period, today) : withoutAwesome(ranked(d, period, today));
+    if (kind) rows = rows.filter((r) => { const k = kindOf(r); return (k === kind || k?.startsWith(`${kind}/`)) && !isBlocked(r) && !reviewWord(r); }).map((r, i) => ({ ...r, rank: i + 1 }));
+    const body = JSON.stringify(rows.slice(0, 100).map(({ slug, name, repo, stars, gain, rank, verified, tagline }) => ({ rank, slug, name, repo, stars, gain, verified: !!verified, period, ...(kind && { tagline: tagline || '' }) })));
     return cachedResponse(req, body, 'application/json; charset=utf-8', 'public, max-age=300, stale-while-revalidate=600');
   }
 
