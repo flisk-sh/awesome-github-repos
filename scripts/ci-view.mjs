@@ -2,10 +2,11 @@
 // Past days are kept in a cached file, so an hourly run reads only the last three days. All days are read again weekly.
 // Env: INGEST_KEY, RANKER (default https://ranker.flisk.si), VIEW_CACHE (default .view-cache.json)
 import { readFileSync, writeFileSync } from 'node:fs';
-import { buildView, withoutMoved } from '../src/view.js';
+import { lookupText } from '../src/lookup.js';
+import { buildView, rowsOf, withoutMoved } from '../src/view.js';
 import { buildCatalog } from '../src/catalog.js';
 import { readRules, withoutBlocked } from '../src/gate.js';
-import { dayOf } from '../src/score.js';
+import { dayOf, withoutAwesome } from '../src/score.js';
 
 const base = process.env.RANKER || 'https://ranker.flisk.si', key = process.env.INGEST_KEY, file = process.env.VIEW_CACHE || '.view-cache.json';
 if (!key) { console.error('INGEST_KEY is required'); process.exit(1); }
@@ -47,6 +48,7 @@ view.extra.passed = catalog.items.flatMap((x, i) => (x.state === 'recommended' ?
 for (const name of ['won', 'extra', 'core']) await call(`/api/view?name=${name}`, { method: 'POST', body: JSON.stringify(view[name]) });
 // After core, and allowed to fail: a Worker older than this script refuses the name, and the rest must still be saved.
 await call('/api/view?name=rivals', { method: 'POST', body: JSON.stringify(view.rivals) }).catch((e) => console.log(`competitors not saved: ${e.message}`));
+await call('/api/view?name=lookup', { method: 'POST', body: lookupText(withoutAwesome(rowsOf(view.core, 'daily')), view.extra.passed) }).catch((e) => console.log(`lookup not saved: ${e.message}`));
 for (const name of ['trends', 'lines']) await call(`/api/view?name=${name}`, { method: 'POST', body: JSON.stringify(view[name]) }).catch((e) => console.log(`${name} not saved: ${e.message}`));
 console.log('view saved');
 

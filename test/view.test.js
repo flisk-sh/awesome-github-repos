@@ -1,6 +1,8 @@
 import { test, expect } from 'bun:test';
 import { handle } from '../src/index.js';
-import { buildView } from '../src/view.js';
+import { lookupText } from '../src/lookup.js';
+import { withoutAwesome } from '../src/score.js';
+import { buildView, rowsOf } from '../src/view.js';
 import { fakeD1 } from './fake-d1.js';
 
 const NOW = Date.UTC(2026, 10, 16, 12), TODAY = '2026-11-16';
@@ -27,6 +29,7 @@ async function publish(db) {
   for (let k = 40; k >= 0; k--) snaps.push(...await get('table=snapshots&day=' + new Date(NOW - k * 864e5).toISOString().slice(0, 10)));
   const view = buildView({ products: await get('table=products'), snaps, mentions: await get('table=mentions') }, TODAY);
   for (const name of ['won', 'extra', 'core', 'rivals']) expect((await call(e, '/api/view?name=' + name, { method: 'POST', headers: auth, body: JSON.stringify(view[name]) })).status).toBe(200);
+  expect((await call(e, '/api/view?name=lookup', { method: 'POST', headers: auth, body: lookupText(withoutAwesome(rowsOf(view.core, 'daily'))) })).status).toBe(200);
 }
 
 test('pages from the view are the same as pages from the catalog, without reading it', async () => {

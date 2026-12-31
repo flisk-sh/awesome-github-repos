@@ -6,7 +6,7 @@ import { trending, earned, withoutAwesome, isSkill, PERIODS, dayOf } from './sco
 import { rowsOf, rankOf, sparkSnaps } from './view.js';
 import { competitors } from './rivals.js';
 import { isBlocked, readRules, reviewWord, withoutBlocked, withoutBlockedNow } from './gate.js';
-import { lookup, lookupRow } from './lookup.js';
+import { lookup, lookupIn, lookupLines, lookupRow } from './lookup.js';
 import { badgeSvg } from './badge.js';
 import * as page from './page.js';
 import { MEDIA, clean, readMedia } from './media.js';
@@ -58,6 +58,7 @@ const NOT_PUT_FORWARD = /deep-?fake|face.?swap|hacking.?(agent|tool)|penetration
 export const dropLoadCache = async (env, level = 1) => {
   memo.delete(env.DB);
   views.delete(env.DB);
+  texts.delete(env.DB);
   shared()?.delete(SHARED).catch(() => {});
   try { await env.DB.prepare('UPDATE catalog SET dirty = MAX(dirty, ?) WHERE part = 0').bind(level).run(); } catch {}
 };
@@ -84,6 +85,19 @@ const savedAt = async (env) => {
   try { return (await env.DB.prepare("SELECT MIN(at) AS at FROM views WHERE name IN ('core', 'extra')").first())?.at ?? null; }
   catch { return null; }
 };
+// The text that /api/lookup reads, kept as lines for ten minutes. Null without one: then the whole catalog is read, as before.
+const texts = new WeakMap();
+async function lookupView(env, now) {
+  const hit = texts.get(env.DB);
+  if (hit && now - hit.t < TTL) return hit.v;
+  let v = null;
+  try {
+    const rows = (await env.DB.prepare("SELECT at, data FROM views WHERE name = 'lookup' ORDER BY part").all()).results || [];
+    if (rows.length && now - rows[0].at <= VIEW_MAX) v = lookupLines(rows.map((r) => r.data).join(''));
+  } catch {} // no views table yet
+  texts.set(env.DB, { t: now, v });
+  return v;
+}
 async function loadView(env, now) {
   const hit = views.get(env.DB);
   if (hit && now - hit.t < TTL) return hit.v;
@@ -386,7 +400,7 @@ export async function handle(req, env, deps = {}) {
     if (!key || req.headers.get('authorization') !== `Bearer ${key}`) return json({ error: 'No.' }, 401);
     if (path === '/api/view') {
       const name = u.searchParams.get('name');
-      if (req.method !== 'POST' || !['core', 'extra', 'won', 'rivals', 'trends', 'lines', ...MEDIA].includes(name)) return json({ error: 'POST with name=core, extra, won, rivals, trends, lines, games, videos or websites.' }, 400);
+      if (req.method !== 'POST' || !['core', 'extra', 'won', 'rivals', 'trends', 'lines', 'lookup', ...MEDIA].includes(name)) return json({ error: 'POST with name=core, extra, won, rivals, trends, lines, lookup, games, videos or websites.' }, 400);
       let text = await req.text();
       // Games and videos are other people's words and addresses, so they are cleaned before they are kept.
       if (MEDIA.includes(name)) {
@@ -400,6 +414,7 @@ export async function handle(req, env, deps = {}) {
       if (!parts.length) return json({ error: 'Empty.' }, 400);
       await env.DB.batch([env.DB.prepare('DELETE FROM views WHERE name = ?').bind(name), ...parts]);
       views.delete(env.DB);
+      texts.delete(env.DB);
       return json({ saved: parts.length });
     }
     const table = u.searchParams.get('table');
@@ -412,8 +427,10 @@ export async function handle(req, env, deps = {}) {
   if (path === '/api/lookup') {
     // Public product lookup for agents: "kiro amazon install" finds Kiro. Reads the same catalog as /api/search.
     const q = u.searchParams.get('q') || '';
-    const d = await load(env, today, deps.now());
-    const matches = lookup(q, withoutAwesome(ranked(d, 'daily', today))).map((r) => lookupRow(r, d.passed));
+    const lines = await lookupView(env, deps.now());
+    const d = lines ? null : await load(env, today, deps.now());
+    const matches = lines ? lookupIn(lines, q, isBlocked).map((r) => lookupRow(r, r.passed ? [r.slug] : []))
+      : lookup(q, withoutAwesome(ranked(d, 'daily', today))).map((r) => lookupRow(r, d.passed));
     const r = json({ q, matches });
     r.headers.set('access-control-allow-origin', '*');
     r.headers.set('cache-control', 'public, max-age=300');
