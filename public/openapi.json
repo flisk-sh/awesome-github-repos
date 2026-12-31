@@ -128,6 +128,15 @@
                 "1"
               ]
             }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "description": "Only one topic, such as `agents/mcp`, or one group, such as `apps`. Each row then has its `tagline`.",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -1375,6 +1384,10 @@
               "monthly",
               "yearly"
             ]
+          },
+          "tagline": {
+            "type": "string",
+            "description": "With `kind`: the repository's own words."
           }
         },
         "required": [
