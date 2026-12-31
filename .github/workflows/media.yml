@@ -1,0 +1,27 @@
+name: media
+# Every day: scan for trending games and videos and post both lists to ranker.flisk.si (docs/adr/0014).
+# A push that changes the scanner runs it too, once the deploy that goes with it is out.
+on:
+  schedule:
+    - cron: '23 5 * * *'
+  workflow_dispatch:
+  workflow_run:
+    workflows: [deploy]
+    types: [completed]
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: media
+  cancel-in-progress: false
+jobs:
+  scan:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+      - run: bun scripts/media.mjs
+        env:
+          INGEST_KEY: ${{ secrets.INGEST_KEY }}

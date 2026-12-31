@@ -590,6 +590,484 @@
           }
         }
       }
+    },
+    "/api/v1/games": {
+      "get": {
+        "operationId": "listTrendingGames",
+        "summary": "Trending games",
+        "description": "New releases on Steam, then its most played games with the climbers first; in `more`, browser games shown on Hacker News. Scanned daily.",
+        "responses": {
+          "200": {
+            "description": "The last scan, best first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "at",
+                    "items",
+                    "more"
+                  ],
+                  "properties": {
+                    "at": {
+                      "type": "integer",
+                      "description": "When it was scanned, in milliseconds."
+                    },
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "rank",
+                          "title",
+                          "url",
+                          "image",
+                          "about",
+                          "by",
+                          "discuss",
+                          "published",
+                          "players",
+                          "climbed",
+                          "fresh",
+                          "points",
+                          "comments",
+                          "views",
+                          "released"
+                        ],
+                        "properties": {
+                          "rank": {
+                            "type": "integer"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "url": {
+                            "type": "string"
+                          },
+                          "image": {
+                            "type": "string",
+                            "description": "A picture, or empty."
+                          },
+                          "about": {
+                            "type": "string"
+                          },
+                          "by": {
+                            "type": "string",
+                            "description": "The maker, the video site, or the conference."
+                          },
+                          "discuss": {
+                            "type": "string",
+                            "description": "Where it is talked about, or empty."
+                          },
+                          "published": {
+                            "type": "string",
+                            "description": "YYYY-MM-DD, or empty."
+                          },
+                          "players": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ],
+                            "description": "Games: most players at once today."
+                          },
+                          "climbed": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ],
+                            "description": "Games: places up since last week on Steam's chart."
+                          },
+                          "fresh": {
+                            "type": "boolean",
+                            "description": "Games: new on the chart."
+                          },
+                          "points": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ],
+                            "description": "Hacker News points."
+                          },
+                          "comments": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
+                          },
+                          "views": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ],
+                            "description": "Talks: views on media.ccc.de."
+                          },
+                          "released": {
+                            "type": "boolean",
+                            "description": "Games: a new release on Steam."
+                          }
+                        }
+                      }
+                    },
+                    "more": {
+                      "type": "array",
+                      "description": "Games: browser games shown on Hacker News, newest first. Videos: new conference talks.",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "rank",
+                          "title",
+                          "url",
+                          "image",
+                          "about",
+                          "by",
+                          "discuss",
+                          "published",
+                          "players",
+                          "climbed",
+                          "fresh",
+                          "points",
+                          "comments",
+                          "views",
+                          "released"
+                        ],
+                        "properties": {
+                          "rank": {
+                            "type": "integer"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "url": {
+                            "type": "string"
+                          },
+                          "image": {
+                            "type": "string",
+                            "description": "A picture, or empty."
+                          },
+                          "about": {
+                            "type": "string"
+                          },
+                          "by": {
+                            "type": "string",
+                            "description": "The maker, the video site, or the conference."
+                          },
+                          "discuss": {
+                            "type": "string",
+                            "description": "Where it is talked about, or empty."
+                          },
+                          "published": {
+                            "type": "string",
+                            "description": "YYYY-MM-DD, or empty."
+                          },
+                          "players": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ],
+                            "description": "Games: most players at once today."
+                          },
+                          "climbed": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ],
+                            "description": "Games: places up since last week on Steam's chart."
+                          },
+                          "fresh": {
+                            "type": "boolean",
+                            "description": "Games: new on the chart."
+                          },
+                          "points": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ],
+                            "description": "Hacker News points."
+                          },
+                          "comments": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
+                          },
+                          "views": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ],
+                            "description": "Talks: views on media.ccc.de."
+                          },
+                          "released": {
+                            "type": "boolean",
+                            "description": "Games: a new release on Steam."
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Not scanned yet.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/videos": {
+      "get": {
+        "operationId": "listTrendingVideos",
+        "summary": "Trending videos",
+        "description": "Videos voted up on Hacker News, and new conference talks from media.ccc.de. Scanned daily.",
+        "responses": {
+          "200": {
+            "description": "The last scan, best first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "at",
+                    "items",
+                    "more"
+                  ],
+                  "properties": {
+                    "at": {
+                      "type": "integer",
+                      "description": "When it was scanned, in milliseconds."
+                    },
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "rank",
+                          "title",
+                          "url",
+                          "image",
+                          "about",
+                          "by",
+                          "discuss",
+                          "published",
+                          "players",
+                          "climbed",
+                          "fresh",
+                          "points",
+                          "comments",
+                          "views",
+                          "released"
+                        ],
+                        "properties": {
+                          "rank": {
+                            "type": "integer"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "url": {
+                            "type": "string"
+                          },
+                          "image": {
+                            "type": "string",
+                            "description": "A picture, or empty."
+                          },
+                          "about": {
+                            "type": "string"
+                          },
+                          "by": {
+                            "type": "string",
+                            "description": "The maker, the video site, or the conference."
+                          },
+                          "discuss": {
+                            "type": "string",
+                            "description": "Where it is talked about, or empty."
+                          },
+                          "published": {
+                            "type": "string",
+                            "description": "YYYY-MM-DD, or empty."
+                          },
+                          "players": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ],
+                            "description": "Games: most players at once today."
+                          },
+                          "climbed": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ],
+                            "description": "Games: places up since last week on Steam's chart."
+                          },
+                          "fresh": {
+                            "type": "boolean",
+                            "description": "Games: new on the chart."
+                          },
+                          "points": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ],
+                            "description": "Hacker News points."
+                          },
+                          "comments": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
+                          },
+                          "views": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ],
+                            "description": "Talks: views on media.ccc.de."
+                          },
+                          "released": {
+                            "type": "boolean",
+                            "description": "Games: a new release on Steam."
+                          }
+                        }
+                      }
+                    },
+                    "more": {
+                      "type": "array",
+                      "description": "Games: browser games shown on Hacker News, newest first. Videos: new conference talks.",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "rank",
+                          "title",
+                          "url",
+                          "image",
+                          "about",
+                          "by",
+                          "discuss",
+                          "published",
+                          "players",
+                          "climbed",
+                          "fresh",
+                          "points",
+                          "comments",
+                          "views",
+                          "released"
+                        ],
+                        "properties": {
+                          "rank": {
+                            "type": "integer"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "url": {
+                            "type": "string"
+                          },
+                          "image": {
+                            "type": "string",
+                            "description": "A picture, or empty."
+                          },
+                          "about": {
+                            "type": "string"
+                          },
+                          "by": {
+                            "type": "string",
+                            "description": "The maker, the video site, or the conference."
+                          },
+                          "discuss": {
+                            "type": "string",
+                            "description": "Where it is talked about, or empty."
+                          },
+                          "published": {
+                            "type": "string",
+                            "description": "YYYY-MM-DD, or empty."
+                          },
+                          "players": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ],
+                            "description": "Games: most players at once today."
+                          },
+                          "climbed": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ],
+                            "description": "Games: places up since last week on Steam's chart."
+                          },
+                          "fresh": {
+                            "type": "boolean",
+                            "description": "Games: new on the chart."
+                          },
+                          "points": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ],
+                            "description": "Hacker News points."
+                          },
+                          "comments": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
+                          },
+                          "views": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ],
+                            "description": "Talks: views on media.ccc.de."
+                          },
+                          "released": {
+                            "type": "boolean",
+                            "description": "Games: a new release on Steam."
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Not scanned yet.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
