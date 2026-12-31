@@ -52,6 +52,9 @@ const PART = 400000; // characters per catalog row; a D1 row holds 2 MB at most
 const SHARED = 'https://ranker.flisk.si/__catalog';
 const shared = () => (typeof caches !== 'undefined' ? caches.default : null);
 // level 1: rebuild soon, keeping the old copy of past days. level 2: rebuild from all 400 days, for rows written into past days (a backfill).
+// Ranker may rank them; our lists do not put them forward (flisk.si press/TASTE.md).
+const NOT_PUT_FORWARD = /deep-?fake|face.?swap|hacking.?(agent|tool)|penetration.?test|pentest|hentai|porn|adult content|nsfw/i;
+
 export const dropLoadCache = async (env, level = 1) => {
   memo.delete(env.DB);
   views.delete(env.DB);
@@ -491,7 +494,7 @@ export async function handle(req, env, deps = {}) {
     // `kind` narrows to one topic (agents/mcp) or one group (apps), for the lists that show what rises in theirs.
     const kind = u.searchParams.get('kind');
     let rows = u.searchParams.get('awesome') === '1' ? ranked(d, period, today) : withoutAwesome(ranked(d, period, today));
-    if (kind) rows = rows.filter((r) => { const k = kindOf(r); return (k === kind || k?.startsWith(`${kind}/`)) && !isBlocked(r) && !reviewWord(r); }).map((r, i) => ({ ...r, rank: i + 1 }));
+    if (kind) rows = rows.filter((r) => { const k = kindOf(r); return (k === kind || k?.startsWith(`${kind}/`)) && !isBlocked(r) && !reviewWord(r) && !NOT_PUT_FORWARD.test(`${r.repo} ${r.tagline}`); }).map((r, i) => ({ ...r, rank: i + 1 }));
     const body = JSON.stringify(rows.slice(0, 100).map(({ slug, name, repo, stars, gain, rank, verified, tagline }) => ({ rank, slug, name, repo, stars, gain, verified: !!verified, period, ...(kind && { tagline: tagline || '' }) })));
     return cachedResponse(req, body, 'application/json; charset=utf-8', 'public, max-age=300, stale-while-revalidate=600');
   }
