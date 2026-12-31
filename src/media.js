@@ -1,8 +1,8 @@
-// Trending games and videos (docs/adr/0014). The daily job (scripts/media.mjs) builds one list of each and posts it to
-// /api/view?name=games|videos. Here the lists are only cleaned again, because their words are other people's, and read back.
+// Trending games, videos and websites (docs/adr/0014, 0015). The daily job (scripts/media.mjs) builds one list of each and
+// posts it to /api/view?name=games|videos|websites. Here the lists are only cleaned again, because their words are other people's, and read back.
 import { isBlocked, reviewWord } from './gate.js';
 
-export const MEDIA = ['games', 'videos'];
+export const MEDIA = ['games', 'videos', 'websites'];
 // The job runs daily; GitHub runs schedules late, and a list a few days old is still worth more than an empty page.
 const KEPT = 8 * 864e5;
 
@@ -12,7 +12,7 @@ const count = (v) => (Number.isFinite(v) && v >= 0 ? Math.round(v) : null);
 
 function item(x) {
   const out = {
-    title: text(x.title, 200), url: address(x.url), image: address(x.image), about: text(x.about, 240), by: text(x.by, 100),
+    title: text(x.title, 200), url: address(x.url), image: address(x.image), about: text(x.about, 240), by: text(x.by, 100), made: text(x.made, 60),
     discuss: address(x.discuss), published: /^\d{4}-\d{2}-\d{2}/.test(x.published ?? '') ? x.published.slice(0, 10) : '',
     players: count(x.players), climbed: Number.isInteger(x.climbed) ? x.climbed : null, fresh: x.fresh === true, released: x.released === true,
     points: count(x.points), comments: count(x.comments), views: count(x.views),

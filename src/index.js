@@ -305,7 +305,7 @@ export async function handle(req, env, deps = {}) {
   }
   if (path === '/api/v1/seed') return seedPage(env, u.searchParams);
   // Trending games and videos, as the daily job left them (docs/adr/0014).
-  if (path === '/api/v1/games' || path === '/api/v1/videos') {
+  if (path === '/api/v1/games' || path === '/api/v1/videos' || path === '/api/v1/websites') {
     const got = await readMedia(env, path.slice(8), deps.now());
     return got ? open(got) : open({ error: 'Not scanned yet. Try again tomorrow.' }, 503);
   }
@@ -383,7 +383,7 @@ export async function handle(req, env, deps = {}) {
     if (!key || req.headers.get('authorization') !== `Bearer ${key}`) return json({ error: 'No.' }, 401);
     if (path === '/api/view') {
       const name = u.searchParams.get('name');
-      if (req.method !== 'POST' || !['core', 'extra', 'won', 'rivals', 'trends', 'lines', ...MEDIA].includes(name)) return json({ error: 'POST with name=core, extra, won, rivals, trends, lines, games or videos.' }, 400);
+      if (req.method !== 'POST' || !['core', 'extra', 'won', 'rivals', 'trends', 'lines', ...MEDIA].includes(name)) return json({ error: 'POST with name=core, extra, won, rivals, trends, lines, games, videos or websites.' }, 400);
       let text = await req.text();
       // Games and videos are other people's words and addresses, so they are cleaned before they are kept.
       if (MEDIA.includes(name)) {
@@ -468,7 +468,7 @@ export async function handle(req, env, deps = {}) {
   if (path === '/og.png') return new Response(OG_PNG, { headers: { 'content-type': 'image/png', 'cache-control': 'public, max-age=31536000, immutable' } });
   if (path === '/apple-touch-icon.png') return new Response(appleTouchIcon, { headers: { 'content-type': 'image/png', 'cache-control': 'public, max-age=31536000, immutable' } });
   if (path === '/favicon.ico') return new Response(null, { status: 308, headers: { location: '/icon.svg', 'cache-control': 'public, max-age=86400' } });
-  if (path === '/llms.txt') return new Response('# Flisk Ranker\n\n> Products ranked by stars gained on GitHub, with live README badges. Free, without a key.\n\n## API\n\n- [Description of the API](https://ranker.flisk.si/openapi.json): OpenAPI 3.1, every call with its answers\n- [What rises today](https://ranker.flisk.si/api/trending?period=daily)\n- [Trending games](https://ranker.flisk.si/api/v1/games)\n- [Trending videos](https://ranker.flisk.si/api/v1/videos)\n- Badge: https://ranker.flisk.si/badge/<slug>.svg?period=daily|weekly|monthly|yearly&size=large|small\n', { headers: { 'content-type': 'text/plain' } });
+  if (path === '/llms.txt') return new Response('# Flisk Ranker\n\n> Products ranked by stars gained on GitHub, with live README badges. Free, without a key.\n\n## API\n\n- [Description of the API](https://ranker.flisk.si/openapi.json): OpenAPI 3.1, every call with its answers\n- [What rises today](https://ranker.flisk.si/api/trending?period=daily)\n- [Trending games](https://ranker.flisk.si/api/v1/games)\n- [Trending videos](https://ranker.flisk.si/api/v1/videos)\n- [Trending websites](https://ranker.flisk.si/api/v1/websites)\n- Badge: https://ranker.flisk.si/badge/<slug>.svg?period=daily|weekly|monthly|yearly&size=large|small\n', { headers: { 'content-type': 'text/plain' } });
 
   if (req.method === 'POST' && path === '/api/submit') return submitProduct(req, env, deps);
 
