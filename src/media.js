@@ -33,3 +33,23 @@ export async function readMedia(env, name, now) {
   if (!rows.length || now - rows[0].at > KEPT) return null;
   try { return { at: rows[0].at, ...JSON.parse(rows.map((r) => r.data).join('')) }; } catch { return null; }
 }
+
+const PICTURE_KEPT = 30 * 864e5;
+export const PICTURE = /^[\w-]{1,120}$/;
+
+/** Keeps one screenshot (docs/adr/0014). False when what was sent is not a small JPEG. */
+export async function savePicture(env, key, bytes, now) {
+  if (!PICTURE.test(key) || bytes.length > 300_000 || bytes[0] !== 0xff || bytes[1] !== 0xd8) return false;
+  const name = `preview:${key}`;
+  await env.DB.batch([
+    env.DB.prepare('DELETE FROM views WHERE name = ? OR (name LIKE ? AND at < ?)').bind(name, 'preview:%', now - PICTURE_KEPT),
+    env.DB.prepare('INSERT INTO views (name, part, at, data) VALUES (?,?,?,?)').bind(name, 0, now, btoa(Array.from(bytes, (b) => String.fromCharCode(b)).join(''))),
+  ]);
+  return true;
+}
+
+/** The saved screenshot's bytes, or null. */
+export async function readPicture(env, key) {
+  const row = PICTURE.test(key) ? await env.DB.prepare('SELECT data FROM views WHERE name = ?').bind(`preview:${key}`).first().catch(() => null) : null;
+  return row ? Uint8Array.from(atob(row.data), (c) => c.charCodeAt(0)) : null;
+}

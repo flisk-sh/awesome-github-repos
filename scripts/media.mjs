@@ -3,6 +3,8 @@
 //   bun scripts/media.mjs --print                   reads the sources and prints what it would post
 // A source that does not answer fails the run and leaves the list that is already there.
 const UA = { 'user-agent': 'flisk-ranker (https://ranker.flisk.si)' };
+import { catalogs, chrome, previewed } from './previews.mjs';
+
 const HN = 'https://hn.algolia.com/api/v1/search';
 const CCC = 'https://media.ccc.de/public/events/';
 
@@ -197,15 +199,26 @@ export async function run({ print = false, env = process.env, deps = {} } = {}) 
   const site = env.RANKER_URL || 'https://ranker.flisk.si';
   if (!print && !env.INGEST_KEY) throw new Error('INGEST_KEY is not set');
   const failed = [];
+  // One browser for the run, started only when something is posted.
+  const browser = print ? null : deps.shoot ? { shoot: deps.shoot, close() {} } : await chrome();
+  const ctx = { site, token: env.INGEST_KEY, shoot: browser?.shoot, deps };
   // Each list on its own: games that cannot be read must not hold the videos back.
   for (const [name, read] of [['videos', async () => ({ items: await discussed(deps), more: await talks(deps) })], ['games', () => games(deps)], ['websites', () => websites(deps)]]) {
     try {
-      const list = await read();
-      if (print) { console.log(JSON.stringify(list, null, 1)); continue; }
+      const found = await read();
+      if (print) { console.log(JSON.stringify(found, null, 1)); continue; }
+      const list = await previewed(found, ctx);
       const res = await (deps.fetch || fetch)(`${site}/api/view?name=${name}`, { method: 'POST', headers: { authorization: `Bearer ${env.INGEST_KEY}`, ...UA }, body: JSON.stringify(list) });
       if (!res.ok) throw new Error(`ranker answered ${res.status}: ${(await res.text()).slice(0, 200)}`);
       console.log(`${name}: ${list.items.length} items${list.more.length ? ` and ${list.more.length} more` : ''}`);
     } catch (e) { failed.push(`${name}: ${e.message}`); }
+  }
+  if (!print) {
+    try {
+      const { checked, none } = await catalogs(ctx);
+      console.log(`previews: ${checked} entries checked${none.length ? `, no picture for ${none.join(', ')}` : ''}`);
+    } catch (e) { failed.push(`previews: ${e.message}`); }
+    await browser.close();
   }
   if (failed.length) throw new Error(failed.join('; '));
 }

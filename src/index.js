@@ -9,7 +9,7 @@ import { isBlocked, readRules, reviewWord, withoutBlocked, withoutBlockedNow } f
 import { lookup, lookupIn, lookupLines, lookupRow } from './lookup.js';
 import { badgeSvg } from './badge.js';
 import * as page from './page.js';
-import { MEDIA, clean, readMedia } from './media.js';
+import { MEDIA, clean, readMedia, readPicture, savePicture } from './media.js';
 import { authRoute, hasSession, userOf } from './auth.js';
 import { fetchTrendshift } from './trendshift.js';
 import { refreshMentions, pulse, phrasesOf } from './mentions.js';
@@ -321,6 +321,12 @@ export async function handle(req, env, deps = {}) {
     return got ? open(got.trends) : open({ error: 'Not worked out yet. Try again in an hour.' }, 503);
   }
   if (path === '/api/v1/seed') return seedPage(env, u.searchParams);
+  // The screenshots for cards that had no picture (docs/adr/0014).
+  const shot = /^\/preview\/([\w-]+)\.jpg$/.exec(path);
+  if (shot) {
+    const bytes = await readPicture(env, shot[1]);
+    return bytes ? new Response(bytes, { headers: { 'content-type': 'image/jpeg', 'cache-control': 'public, max-age=86400', 'access-control-allow-origin': '*', 'x-content-type-options': 'nosniff' } }) : new Response('Not found', { status: 404 });
+  }
   // Trending games and videos, as the daily job left them (docs/adr/0014).
   if (path === '/api/v1/games' || path === '/api/v1/videos' || path === '/api/v1/websites') {
     const got = await readMedia(env, path.slice(8), deps.now());
@@ -395,9 +401,13 @@ export async function handle(req, env, deps = {}) {
     return json({ saved: rows.length });
   }
   // The hourly job reads the tables here and posts the view it built. Needs the ingest key.
-  if (path === '/api/export' || path === '/api/view') {
+  if (path === '/api/export' || path === '/api/view' || path === '/api/preview') {
     const key = env.INGEST_KEY;
     if (!key || req.headers.get('authorization') !== `Bearer ${key}`) return json({ error: 'No.' }, 401);
+    if (path === '/api/preview') {
+      const ok = req.method === 'POST' && await savePicture(env, u.searchParams.get('key') || '', new Uint8Array(await req.arrayBuffer()), deps.now());
+      return ok ? json({ saved: 1 }) : json({ error: 'POST a small JPEG with key=.' }, 400);
+    }
     if (path === '/api/view') {
       const name = u.searchParams.get('name');
       if (req.method !== 'POST' || !['core', 'extra', 'won', 'rivals', 'trends', 'lines', 'lookup', ...MEDIA].includes(name)) return json({ error: 'POST with name=core, extra, won, rivals, trends, lines, lookup, games, videos or websites.' }, 400);

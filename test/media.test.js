@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 import { handle } from '../src/index.js';
 import { clean } from '../src/media.js';
+import { previewed } from '../scripts/previews.mjs';
 import { discussed, framable, games, talks, videoOf, run, websites, madeWith, website } from '../scripts/media.mjs';
 import { expectDescribed } from './described.js';
 import { fakeD1 } from './fake-d1.js';
@@ -27,13 +28,14 @@ const web = async (url) => {
     { url: 'https://youtube.com/watch?v=lmnopqrstuv&t=3', title: 'New and rising', points: 200, objectID: '2', created_at: '2026-12-31T06:00:00Z' },
     { url: 'https://example.com/youtube.com', title: 'Not a video', points: 900, objectID: '3', created_at: '2026-12-31T06:00:00Z' },
   ] : [] });
+  if (u.endsWith('catalog.json') || u.endsWith('sites.json')) return answer([]);
   if (u.includes('media.ccc.de')) return answer({ events: [
     { guid: 'a', title: 'Talk', frontend_link: 'https://media.ccc.de/v/a', view_count: 10, release_date: '2026-12-30' },
     { guid: 'b', title: 'Years old', frontend_link: 'https://media.ccc.de/v/b', view_count: 99999, release_date: '2020-01-01' },
   ] });
   return new Response('', { status: 404 });
 };
-const deps = { fetch: web, pause, now: () => NOW, least: 1 };
+const deps = { fetch: web, pause, now: () => NOW, least: 1, shoot: async () => new Uint8Array([0xff, 0xd8, ...Array(4000).fill(1)]) };
 
 test('games: browser games only, one for each site, with no store and nothing to install', async () => {
   const { items, more } = await games(deps);
@@ -79,7 +81,7 @@ test('posted lists are read back through the API, cleaned', async () => {
 test('a source that fails turns the run red and does not stop the other list', async () => {
   const posted = [];
   const fetch = async (url, init) => {
-    if (init?.method === 'POST') { posted.push(new URL(url).searchParams.get('name')); return answer({ saved: 1 }); }
+    if (init?.method === 'POST') { const name = new URL(url).searchParams.get('name'); if (name) posted.push(name); return answer({ saved: 1 }); }
     return String(url).includes('query=arcade') ? new Response('', { status: 500 }) : web(url);
   };
   await expect(run({ env: { INGEST_KEY: 'k' }, deps: { ...deps, fetch } })).rejects.toThrow('games:');
@@ -91,4 +93,15 @@ test('a game is listed only when its site may be framed', () => {
   expect(framable(new Headers({ 'content-security-policy': 'frame-ancestors *' }))).toBe(true);
   expect(framable(new Headers({ 'x-frame-options': 'SAMEORIGIN' }))).toBe(false);
   expect(framable(new Headers({ 'content-security-policy': "default-src 'self'; frame-ancestors 'self'" }))).toBe(false);
+});
+
+test('no card without a picture: a screenshot stands in, and a row that cannot have one is left out', async () => {
+  const env = { DB: fakeD1(), INGEST_KEY: 'k' };
+  const ask = (url, init) => handle(new Request(url, init), env, { fetch: async () => new Response('', { status: 404 }), now: () => NOW });
+  const ctx = { site: 'https://ranker.flisk.si', token: 'k', shoot: async (url) => (url.includes('dead') ? null : deps.shoot()), deps: { fetch: async (url, init) => (init?.method === 'POST' ? ask(url, init) : new Response('', { status: 404 })) } };
+  const got = await previewed({ items: [{ url: 'https://a.example/', image: 'https://a.example/broken.png' }, { url: 'https://dead.example/', image: '' }], more: [] }, ctx);
+  expect(got.items).toHaveLength(1);
+  const shown = await ask(got.items[0].image);
+  expect([shown.status, shown.headers.get('content-type'), (await shown.arrayBuffer()).byteLength]).toEqual([200, 'image/jpeg', 4002]);
+  expect((await ask('https://ranker.flisk.si/api/preview?key=x', { method: 'POST', body: 'x' })).status).toBe(401);
 });
