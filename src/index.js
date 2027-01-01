@@ -691,7 +691,17 @@ async function serve(req, env, ctx) {
   return res;
 }
 
+// A request that throws is logged with its message and stack, so Flisk Traces can name it (it was "nothing was logged" before).
+export async function answerLogged(run, log = console.error) {
+  try {
+    return await run();
+  } catch (err) {
+    log('[ranker] request failed:', String(err?.stack || err?.message || err).slice(0, 2000));
+    return json({ error: 'Something went wrong. It is logged.' }, 500);
+  }
+}
+
 export default {
-  fetch: async (req, env, ctx) => { ctx?.waitUntil?.(tick(env).catch(() => 0)); if (new URL(req.url).pathname === '/api/mentions') ctx?.waitUntil?.(pulse(env).catch(() => 0)); return withSecurityHeaders(await serve(req, env, ctx)); },
+  fetch: async (req, env, ctx) => { ctx?.waitUntil?.(tick(env).catch(() => 0)); if (new URL(req.url).pathname === '/api/mentions') ctx?.waitUntil?.(pulse(env).catch(() => 0)); return withSecurityHeaders(await answerLogged(() => serve(req, env, ctx))); },
   scheduled: (_e, env, ctx) => ctx.waitUntil(snapshot(env)),
 };
