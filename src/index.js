@@ -254,6 +254,12 @@ const open = (o, status = 200) => {
 
 // GET /api/v1/stars?repo=<GitHub repo URL> -> {stars}: the latest snapshot of a tracked GitHub repo, 404 when Ranker has none.
 // Two primary-key reads: the product by slug, then its newest snapshot. Website-only products ("site/...") never match.
+// A 503 with nothing written shows in Flisk Traces as "nothing was logged about it", so each one says its route and why.
+function notReady(route, why) {
+  console.error(`[ranker] ${route} answered 503: ${why}`);
+  return open({ error: why }, 503);
+}
+
 async function starsOf(env, input) {
   const repo = parseRepo(input);
   if (!repo) return open({ error: 'repo must be a GitHub repo URL, like https://github.com/owner/name' }, 400);
@@ -311,14 +317,14 @@ export async function handle(req, env, deps = {}) {
   // The same for each product (docs/adr/0004). It is long, so the text goes out as it was saved, without reading it.
   if (path === '/api/v1/trends/products') {
     const parts = (await env.DB.prepare('SELECT at, data FROM views WHERE name = ? ORDER BY part').bind('lines').all().catch(() => ({}))).results || [];
-    if (!parts.length || deps.now() - parts[0].at > VIEW_MAX) return open({ error: 'Not worked out yet. Try again in an hour.' }, 503);
+    if (!parts.length || deps.now() - parts[0].at > VIEW_MAX) return notReady(path, 'Not worked out yet. Try again in an hour.');
     const r = open({});
     return new Response(parts.map((p) => p.data).join(''), { headers: r.headers });
   }
   // Stars by kind and day, worked out by the hourly job (docs/adr/0002). Trends reads it a few times a day.
   if (path === '/api/v1/trends') {
     const got = await readView(env, ['trends'], deps.now());
-    return got ? open(got.trends) : open({ error: 'Not worked out yet. Try again in an hour.' }, 503);
+    return got ? open(got.trends) : notReady(path, 'Not worked out yet. Try again in an hour.');
   }
   if (path === '/api/v1/seed') return seedPage(env, u.searchParams);
   // The screenshots for cards that had no picture (docs/adr/0014).
@@ -330,7 +336,7 @@ export async function handle(req, env, deps = {}) {
   // Trending games and videos, as the daily job left them (docs/adr/0014).
   if (path === '/api/v1/games' || path === '/api/v1/videos' || path === '/api/v1/websites') {
     const got = await readMedia(env, path.slice(8), deps.now());
-    return got ? open(got) : open({ error: 'Not scanned yet. Try again tomorrow.' }, 503);
+    return got ? open(got) : notReady(path, 'Not scanned yet. Try again tomorrow.');
   }
   if (req.method === 'POST' && path === '/api/ingest') {
     const key = env.INGEST_KEY;
