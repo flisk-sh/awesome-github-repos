@@ -215,7 +215,8 @@ export async function run({ print = false, env = process.env, deps = {} } = {}) 
   }
   if (!print) {
     try {
-      const { checked, none } = await catalogs(ctx);
+      const { checked, none, bare } = await catalogs(ctx);
+      if (ctx.cover && bare.length) failed.push(`no picture and no cover: ${bare.join(', ')}`);
       console.log(`previews: ${checked} entries checked${none.length ? `, a drawn cover for ${none.join(', ')}` : ''}`);
     } catch (e) { failed.push(`previews: ${e.message}`); }
     await browser.close();

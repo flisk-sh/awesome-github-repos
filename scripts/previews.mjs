@@ -51,8 +51,8 @@ export async function chrome() {
     const page = await context.newPage();
     try {
       await page.setContent(coverPage(title, url));
-      return await page.screenshot({ type: 'jpeg', quality: 80 });
-    } catch { return null; } finally { await page.close().catch(() => {}); }
+      return await page.screenshot({ type: 'jpeg', quality: 80, timeout: 90000 });
+    } catch (e) { console.error(`cover of ${url}: ${e.message}`); return null; } finally { await page.close().catch(() => {}); }
   };
   return { shoot, cover, close: () => browser.close() };
 }
@@ -100,8 +100,10 @@ export async function catalogs(ctx) {
   await few(todo, async (x) => {
     for (const image of x.has) if (await works(image, ctx.deps)) return;
     if (await keep(x.key, x.url, ctx)) return;
-    none.push(x.key);
-    if (ctx.cover) await keep(x.key, x.url, ctx, () => ctx.cover(x.title, x.url));
+    none.push(x);
   });
-  return { checked: todo.length, none };
+  // Covers are drawn one at a time once the heavy pages are closed: beside them, a cover could time out.
+  const bare = [];
+  for (const x of none) if (!ctx.cover || !(await keep(x.key, x.url, ctx, () => ctx.cover(x.title, x.url)))) bare.push(x.key);
+  return { checked: todo.length, none: none.map((x) => x.key), bare };
 }
