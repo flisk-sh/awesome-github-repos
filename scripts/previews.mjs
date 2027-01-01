@@ -14,6 +14,14 @@ export async function works(url, { fetch: f = fetch } = {}) {
   return Boolean(res?.ok && /^image\//.test(res.headers.get('content-type') || '') && (await res.arrayBuffer().catch(() => new ArrayBuffer(0))).byteLength > 1000);
 }
 
+const text = (s) => String(s).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+
+export function coverPage(title, url) {
+  const hue = createHash('sha256').update(url).digest()[0] * 360 / 256;
+  return `<!doctype html><meta charset="utf-8"><body style="margin:0;width:1280px;height:720px;box-sizing:border-box;padding:90px;display:flex;flex-direction:column;justify-content:flex-end;gap:28px;overflow:hidden;color:#fff;font-family:system-ui,sans-serif;background:linear-gradient(135deg,hsl(${hue} 55% 34%),hsl(${(hue + 70) % 360} 60% 14%))">
+<div style="font-size:92px;font-weight:800;line-height:1.08;overflow-wrap:anywhere;max-height:400px;overflow:hidden">${text(title)}</div><div style="font-size:40px;opacity:.75">${text(new URL(url).hostname)}</div>`;
+}
+
 /** Screenshots with the runner's Chrome. The pages are other people's, so the browser gets none of this job's secrets. */
 export async function chrome() {
   const { chromium } = await import('playwright-core');
@@ -38,12 +46,20 @@ export async function chrome() {
       return null;
     } catch { return null; } finally { await page.close().catch(() => {}); }
   };
-  return { shoot, close: () => browser.close() };
+  // Where a page will not be pictured (a check for robots), a drawn cover with its name stands in.
+  const cover = async (title, url) => {
+    const page = await context.newPage();
+    try {
+      await page.setContent(coverPage(title, url));
+      return await page.screenshot({ type: 'jpeg', quality: 80 });
+    } catch { return null; } finally { await page.close().catch(() => {}); }
+  };
+  return { shoot, cover, close: () => browser.close() };
 }
 
 /** Takes the picture of one page and gives it to Ranker: its address there, or '' when the page cannot be pictured. */
-export async function keep(key, url, { site, token, shoot, deps = {} }) {
-  const shot = await shoot(url);
+export async function keep(key, url, { site, token, shoot, deps = {} }, draw = () => shoot(url)) {
+  const shot = await draw();
   if (!shot) return '';
   const res = await (deps.fetch || fetch)(`${site}/api/preview?key=${key}`, { method: 'POST', headers: { authorization: `Bearer ${token}`, ...UA }, body: shot });
   if (!res.ok) throw new Error(`ranker answered ${res.status} to a preview`);
@@ -77,13 +93,15 @@ export async function catalogs(ctx) {
     return Array.isArray(body) ? body : body.games || [];
   };
   const todo = [
-    ...(await read(GAMES)).map((g) => ({ key: `game-${g.id}`, url: g.url, has: [g.thumb && new URL(g.thumb, GAMES).href] })),
-    ...(await read(SITES)).map((s) => ({ key: `site-${s.id}`, url: s.url, has: [s.preview, SITE_SHOT(s.id)] })),
+    ...(await read(GAMES)).map((g) => ({ key: `game-${g.id}`, url: g.url, title: g.title || g.name || g.id, has: [g.thumb && new URL(g.thumb, GAMES).href] })),
+    ...(await read(SITES)).map((s) => ({ key: `site-${s.id}`, url: s.url, title: s.title || s.name || s.id, has: [s.preview, SITE_SHOT(s.id)] })),
   ];
   const none = [];
   await few(todo, async (x) => {
     for (const image of x.has) if (await works(image, ctx.deps)) return;
-    if (!(await keep(x.key, x.url, ctx))) none.push(x.key);
+    if (await keep(x.key, x.url, ctx)) return;
+    none.push(x.key);
+    if (ctx.cover) await keep(x.key, x.url, ctx, () => ctx.cover(x.title, x.url));
   });
   return { checked: todo.length, none };
 }

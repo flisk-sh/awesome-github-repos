@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { handle } from '../src/index.js';
 import { clean } from '../src/media.js';
-import { previewed } from '../scripts/previews.mjs';
+import { previewed, coverPage } from '../scripts/previews.mjs';
 import { discussed, framable, games, talks, videoOf, run, websites, madeWith, website } from '../scripts/media.mjs';
 import { expectDescribed } from './described.js';
 import { fakeD1 } from './fake-d1.js';
@@ -103,5 +103,6 @@ test('no card without a picture: a screenshot stands in, and a row that cannot h
   expect(got.items).toHaveLength(1);
   const shown = await ask(got.items[0].image);
   expect([shown.status, shown.headers.get('content-type'), (await shown.arrayBuffer()).byteLength]).toEqual([200, 'image/jpeg', 4002]);
+  expect(coverPage('<b>', 'https://a.example/x')).toContain('&#60;b&#62;');
   expect((await ask('https://ranker.flisk.si/api/preview?key=x', { method: 'POST', body: 'x' })).status).toBe(401);
 });

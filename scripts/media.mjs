@@ -201,7 +201,7 @@ export async function run({ print = false, env = process.env, deps = {} } = {}) 
   const failed = [];
   // One browser for the run, started only when something is posted.
   const browser = print ? null : deps.shoot ? { shoot: deps.shoot, close() {} } : await chrome();
-  const ctx = { site, token: env.INGEST_KEY, shoot: browser?.shoot, deps };
+  const ctx = { site, token: env.INGEST_KEY, shoot: browser?.shoot, cover: browser?.cover, deps };
   // Each list on its own: games that cannot be read must not hold the videos back.
   for (const [name, read] of [['videos', async () => ({ items: await discussed(deps), more: await talks(deps) })], ['games', () => games(deps)], ['websites', () => websites(deps)]]) {
     try {
@@ -216,7 +216,7 @@ export async function run({ print = false, env = process.env, deps = {} } = {}) 
   if (!print) {
     try {
       const { checked, none } = await catalogs(ctx);
-      console.log(`previews: ${checked} entries checked${none.length ? `, no picture for ${none.join(', ')}` : ''}`);
+      console.log(`previews: ${checked} entries checked${none.length ? `, a drawn cover for ${none.join(', ')}` : ''}`);
     } catch (e) { failed.push(`previews: ${e.message}`); }
     await browser.close();
   }
