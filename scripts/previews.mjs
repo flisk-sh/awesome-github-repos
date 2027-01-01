@@ -23,13 +23,19 @@ export async function chrome() {
     const page = await context.newPage();
     page.on('dialog', (d) => d.dismiss().catch(() => {}));
     try {
-      const res = await page.goto(url, { waitUntil: 'load', timeout: 30000 });
-      if (!res || res.status() >= 400) return null;
-      await page.waitForTimeout(6000);
-      // A check for robots or a parked address is not a picture of the page.
-      if (/just a moment|attention required|deployment paused|site not found/i.test(await page.title())) return null;
-      const shot = await page.screenshot({ type: 'jpeg', quality: 72, timeout: 60000 });
-      return shot.length > 3000 ? shot : null; // a smaller one is a flat colour
+      // A page that never finishes loading can still be drawn.
+      const res = await page.goto(url, { waitUntil: 'load', timeout: 45000 }).catch(() => null);
+      if (res && res.status() >= 400) return null;
+      // A scene or a game draws after it loads. While the picture stays flat, wait again, then click once.
+      for (let turn = 0; turn < 3; turn++) {
+        await page.waitForTimeout(turn ? 8000 : 6000);
+        // A check for robots or a parked address is not a picture of the page.
+        if (/just a moment|attention required|deployment paused|site not found/i.test(await page.title())) return null;
+        const shot = await page.screenshot({ type: 'jpeg', quality: 72, timeout: 90000 });
+        if (shot.length > 3000) return shot; // a smaller one is a flat colour
+        if (turn === 1) await page.mouse.click(640, 360).catch(() => {});
+      }
+      return null;
     } catch { return null; } finally { await page.close().catch(() => {}); }
   };
   return { shoot, close: () => browser.close() };
