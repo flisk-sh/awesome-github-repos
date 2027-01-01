@@ -29,6 +29,8 @@ Ranker knew one thing that trends: GitHub repos. There is no scanner of ours for
 - A source that does not answer turns the run red and leaves the list that is there, for up to 8 days.
 - No MCP server or SDK part yet: the two calls are public, key-free reads in the OpenAPI description, and `llms.txt` names them.
 
+- **No card without a picture** (2027-01-01: the owner called missing previews a very big bug). The job opens every row's picture. If it does not load, it takes a screenshot of the page with the runner's Chrome and Ranker serves it at `/preview/<key>.jpg`, kept in the `views` table for 30 days. A row that cannot be pictured is left out. The job does the same for the entries of Games (`game-<id>`) and Websites (`site-<id>`) that have no working picture, and those sites fall back to that address.
+
 ## Options
 
 ICE: impact, confidence, ease, 1 to 10, multiplied. Estimates.

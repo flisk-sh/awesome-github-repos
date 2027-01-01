@@ -7,7 +7,7 @@ import { doc, expectDescribed } from './described.js';
 import { fakeD1 } from './fake-d1.js';
 
 // Not for others: they fill our own pages with HTML, act for our pages, or need the key of our own job.
-const OWN = ['/api/export', '/api/history-todo', '/api/ingest', '/api/ingest-facts', '/api/ingest-history', '/api/mentions', '/api/search', '/api/submit', '/api/view'];
+const OWN = ['/api/export', '/api/history-todo', '/api/ingest', '/api/ingest-facts', '/api/ingest-history', '/api/mentions', '/api/preview', '/api/search', '/api/submit', '/api/view'];
 const DAY = '2026-11-30';
 
 test('every address in the code is described, or is one of our own', () => {
